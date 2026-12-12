@@ -62,7 +62,7 @@ export default function NewLandPage() {
   }
 
   return (
-    <main className="flex-1 p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-xl items-start">
+    <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <form className="xl:col-span-2 flex flex-col gap-gutter-lg" onSubmit={submit}>
         {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
 

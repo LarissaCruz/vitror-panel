@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background text-on-background font-body antialiased">
       <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-        <aside className="bg-primary text-on-primary p-8 lg:p-12 flex flex-col justify-between gap-10">
+        <aside className="hidden lg:flex bg-primary text-on-primary p-8 lg:p-12 flex-col justify-between gap-10">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-lg bg-surface flex items-center justify-center shrink-0 overflow-hidden">
               <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />

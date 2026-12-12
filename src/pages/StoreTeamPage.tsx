@@ -175,7 +175,7 @@ export default function StoreTeamPage() {
   const coverSrc = coverPreview || mediaUrl(cover?.url);
 
   return (
-    <main className="flex-1 p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-xl items-start">
+    <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <div className="xl:col-span-2 flex flex-col gap-gutter-lg">
         {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
         {notice && <div className="rounded-lg border border-success/20 bg-success-container px-4 py-3 text-on-success-container font-body text-body-sm">{notice}</div>}

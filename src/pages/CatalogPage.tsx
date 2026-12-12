@@ -163,7 +163,7 @@ export default function CatalogPage() {
   const filtered = search ? items.filter(i => i.title.toLowerCase().includes(search.toLowerCase())) : items;
 
   return (
-    <main className="flex-1 p-gutter-xl flex flex-col gap-gutter-lg">
+    <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg">
       {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
 
       <section className="flex flex-wrap items-center justify-between gap-gutter-md">

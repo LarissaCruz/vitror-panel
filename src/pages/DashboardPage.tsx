@@ -36,7 +36,7 @@ export default function DashboardPage() {
     .slice(0, 3);
 
   return (
-    <main className="flex-1 p-gutter-xl flex flex-col gap-gutter-xl">
+    <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg sm:gap-gutter-xl">
       {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
 
       <section aria-label="Indicadores principais" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
