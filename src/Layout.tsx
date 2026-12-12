@@ -1,0 +1,119 @@
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { clearSession } from './lib/auth';
+
+const titles: Record<string, { title: string; subtitle: string }> = {
+  '/': { title: 'Dashboard de desempenho', subtitle: 'Resumo dos últimos 30 dias da sua loja.' },
+  '/catalogo': { title: 'Gestão de catálogo', subtitle: 'Acompanhe e gerencie seus anúncios publicados na Vitror.' },
+  '/anuncios/novo': { title: 'Cadastrar anúncio', subtitle: 'Preencha os dados para publicar um novo veículo na Vitror.' },
+  '/anuncios/novo-terreno': { title: 'Cadastrar terreno', subtitle: 'Preencha os dados para publicar um novo terreno na Vitror.' },
+  '/vitrine-equipe': { title: 'Vitrine e equipe', subtitle: 'Gerencie a identidade da sua loja e os vendedores com acesso ao portal.' },
+  '/campanhas/nova': { title: 'Nova campanha de divulgação', subtitle: 'Configure uma campanha para destacar seus anúncios na Vitror.' },
+};
+
+const nav = [
+  { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
+  { to: '/catalogo', label: 'Catálogo', icon: 'inventory_2' },
+  { to: '/anuncios/novo', label: 'Novo anúncio', icon: 'add_circle' },
+  { to: '/vitrine-equipe', label: 'Vitrine e equipe', icon: 'storefront' },
+  { to: '/campanhas/nova', label: 'Campanhas', icon: 'campaign' },
+];
+
+export default function Layout() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const meta = titles[pathname] || { title: 'Painel Vitror', subtitle: 'Gestão da sua operação.' };
+  const userRaw = localStorage.getItem('vitror_panel_user');
+  const user = userRaw ? JSON.parse(userRaw) as { name?: string; email?: string } : null;
+  const name = user?.name || 'Usuário';
+  const initials = name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || 'U';
+
+  function logout() {
+    clearSession();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <div className="min-h-screen flex bg-background">
+      <aside className="w-64 shrink-0 bg-surface border-r border-outline-variant min-h-screen flex flex-col justify-between p-gutter-lg">
+        <div className="flex flex-col gap-gutter-xl">
+          <div className="flex items-center gap-gutter-sm">
+            <div className="w-10 h-10 rounded-lg bg-surface border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-gutter-xs">
+                <span className="font-label text-label-lg text-on-surface truncate">Vitror</span>
+                <span className="material-symbols-outlined text-secondary text-label-md shrink-0" style={{ fontVariationSettings: '"FILL" 1' }} aria-hidden="true">verified</span>
+              </div>
+              <span className="font-label text-label-sm text-on-surface-variant truncate">Portal do anunciante</span>
+            </div>
+          </div>
+
+          <nav aria-label="Navegação do portal" className="flex flex-col gap-gutter-xs">
+            {nav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT font-label text-label-lg transition-colors duration-150 ${isActive ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-background hover:text-primary'}`
+                }
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">{item.icon}</span>
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <div className="w-9 h-9 rounded-full bg-primary-container text-primary flex items-center justify-center shrink-0">
+              <span className="font-label text-label-md">{initials}</span>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-label text-label-md text-on-surface truncate">{name}</span>
+              <span className="font-label text-label-sm text-on-surface-variant truncate">{user?.email || 'Conta local'}</span>
+            </div>
+          </div>
+          <button type="button" onClick={logout} aria-label="Sair do portal" className="text-on-surface-variant hover:text-primary p-gutter-xs">
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="bg-surface border-b border-outline-variant px-gutter-xl py-gutter-lg flex items-center justify-between gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-xs">
+            <h1 className="font-headline text-headline-lg text-on-surface">{meta.title}</h1>
+            <p className="font-body text-body-sm text-on-surface-variant">{meta.subtitle}</p>
+          </div>
+          <div className="flex items-center gap-gutter-sm">
+            {/* {pathname === '/' && (
+              <div className="hidden lg:flex items-center gap-gutter-md mr-gutter-sm">
+                <Link to="/vitrine-equipe" className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-background text-primary font-label text-label-md hover:bg-primary-container transition-colors">
+                  <span className="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+                  <span>Ver vitrine pública</span>
+                </Link>
+                <Link to="/anuncios/novo" className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors">
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                  <span>Publicar anúncio</span>
+                </Link>
+              </div>
+            )} */}
+            <div className="flex flex-col items-end">
+              <span className="font-label text-label-lg text-on-surface">{name}</span>
+              <span className="font-label text-label-sm text-on-surface-variant">Painel Vitror</span>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-md">{initials}</div>
+            <button type="button" onClick={logout} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT border border-outline-variant bg-background text-on-surface font-label text-label-md hover:bg-surface-variant transition-colors">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+              <span>Sair</span>
+            </button>
+          </div>
+        </header>
+        <Outlet />
+      </div>
+    </div>
+  );
+}

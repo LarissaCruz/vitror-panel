@@ -1,0 +1,93 @@
+export type ID = number | string;
+
+export type Media = { id?: number; url?: string; formats?: any; alternativeText?: string | null } | null;
+
+export type Store = {
+  id: ID;
+  documentId?: string;
+  name: string;
+  slug?: string;
+  category: 'vehicles' | 'land';
+  subtitle?: string;
+  description?: string;
+  city: string;
+  address?: string;
+  verified?: boolean;
+  official?: boolean;
+  whatsapp: string;
+  creci?: string;
+  responseTime?: string;
+  activeListingsCount?: number;
+  rating?: number;
+  reviewsCount?: number;
+  avatar?: Media;
+  cover?: Media;
+  sellers?: Array<{ id: ID; name?: string; username?: string; email?: string }> | { data?: Array<{ id: ID; name?: string; username?: string; email?: string }> } | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type VehicleDetails = {
+  brand?: string;
+  model?: string;
+  year?: number | string;
+  mileageKm?: number | string;
+  fuel?: string;
+  transmission?: string;
+  bodyType?: string;
+  color?: string;
+  doors?: number | string;
+  condition?: string;
+};
+
+export type LandDetails = {
+  areaM2?: number | string;
+  frontageM?: number | string;
+  depthM?: number | string;
+  zoning?: string;
+  topography?: string;
+  hasWater?: boolean;
+  hasEnergy?: boolean;
+  hasSewage?: boolean;
+  hasStreetAccess?: boolean;
+};
+
+export type Listing = {
+  id: ID;
+  documentId?: string;
+  title: string;
+  slug?: string;
+  kind: 'car' | 'moto' | 'land';
+  price: number;
+  city: string;
+  regionLabel?: string;
+  badgeText?: string;
+  badgeTone?: 'accent' | 'success' | 'primary';
+  description?: string;
+  featured?: boolean;
+  status?: 'published' | 'paused' | 'sold';
+  photos?: Media[] | Media;
+  vehicle?: VehicleDetails | null;
+  land?: LandDetails | null;
+  store?: Store | { id: ID; name?: string } | null;
+  seller?: { id: ID; name?: string; username?: string; email?: string } | null;
+  campaign?: { id: ID; name?: string } | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type Campaign = {
+  id: ID;
+  documentId?: string;
+  name: string;
+  objective?: string;
+  audience?: string;
+  budget?: number;
+  startDate?: string;
+  endDate?: string;
+  status?: 'draft' | 'active' | 'finished';
+  banner?: Media;
+  store?: Store | { id: ID; name?: string } | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
