@@ -39,7 +39,7 @@ export default function LoginPage() {
               <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col">
-              <span className="font-title text-title-md">Vitror Empresas</span>
+              <span className="font-title text-title-md">Vitrô Empresas</span>
               <span className="font-label text-label-sm text-on-primary/80">Portal do Anunciante</span>
             </div>
           </div>
