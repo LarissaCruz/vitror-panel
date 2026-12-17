@@ -1,6 +1,8 @@
 // Worker do Cloudflare que serve o painel e faz proxy da API para a VM.
 // Assim o painel em HTTPS fala com a API HTTP sem mixed content.
-const API_ORIGIN = 'http://136.248.90.80';
+// Workers não podem fazer fetch para IP puro (erro 1003), então usamos um
+// hostname wildcard público que resolve para o IP da VM.
+const API_ORIGIN = 'http://136.248.90.80.nip.io';
 
 export default {
   async fetch(request, env) {

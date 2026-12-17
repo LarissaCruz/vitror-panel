@@ -1,6 +1,18 @@
 import { getToken, getRefreshToken, updateToken, clearSession } from './auth';
 
-const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? window.location.origin : 'http://localhost:1337')).replace(/\/$/, '');
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+
+// Evita mixed content: página HTTPS não pode chamar API HTTP.
+const isMixedContent =
+  import.meta.env.PROD &&
+  window.location.protocol === 'https:' &&
+  configuredApiUrl?.startsWith('http:');
+
+const BASE = (
+  isMixedContent
+    ? window.location.origin
+    : configuredApiUrl || (import.meta.env.PROD ? window.location.origin : 'http://localhost:1337')
+).replace(/\/$/, '');
 
 // Exposto para exibir a conexão atual na tela de login
 export const API_BASE = BASE;
