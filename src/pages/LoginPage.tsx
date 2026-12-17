@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register } from '../lib/api';
+import { login, register, API_BASE } from '../lib/api';
 import { setSession } from '../lib/auth';
 
 export default function LoginPage() {
@@ -127,7 +127,7 @@ export default function LoginPage() {
             </form>
 
             <div className="rounded-lg bg-surface-variant px-4 py-3 text-on-surface-variant font-body text-label-sm leading-5">
-              <strong className="text-on-surface">Conexão:</strong> {import.meta.env.VITE_API_URL || 'http://localhost:1337'}. Para login funcionar, o Strapi precisa estar rodando e o registro de usuários habilitado.
+              <strong className="text-on-surface">Conexão:</strong> {API_BASE}. Para login funcionar, o Strapi precisa estar rodando e o registro de usuários habilitado.
             </div>
           </section>
         </main>

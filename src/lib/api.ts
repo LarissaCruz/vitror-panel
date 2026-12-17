@@ -1,6 +1,9 @@
 import { getToken, getRefreshToken, updateToken, clearSession } from './auth';
 
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:1337').replace(/\/$/, '');
+const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? window.location.origin : 'http://localhost:1337')).replace(/\/$/, '');
+
+// Exposto para exibir a conexão atual na tela de login
+export const API_BASE = BASE;
 
 type ApiError = { message: string; status?: number; details?: unknown };
 
