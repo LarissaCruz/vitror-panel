@@ -9,7 +9,23 @@ export default {
 
     if (isApi) {
       const target = new URL(url.pathname + url.search, API_ORIGIN);
-      return fetch(new Request(target, request));
+
+      // Não repassar o Host original: o Cloudflare responde 1003 quando o
+      // Host é de um domínio proxied mas a conexão vai para um IP de origem.
+      const headers = new Headers(request.headers);
+      headers.delete('host');
+      headers.set('x-forwarded-host', url.host);
+      headers.set('x-forwarded-proto', 'https');
+
+      const init = { method: request.method, headers, redirect: 'manual' };
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        init.body = request.body;
+      }
+
+      const response = await fetch(target.toString(), init);
+
+      // Reaproveita o corpo mas garante que redirects do Strapi continuem válidos
+      return response;
     }
 
     const response = await env.ASSETS.fetch(request);
