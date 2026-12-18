@@ -1,66 +1,89 @@
 import { Link } from 'react-router-dom';
 
 const LAST_UPDATE = '18 de dezembro de 2026';
-const CONTACT_EMAIL = 'privacidade@vitror.com.br';
+const APP_NAME = 'Vitror';
+const PACKAGE_ID = 'br.com.vitror.app';
+const APP_VERSION = '1.0.0';
+const SITE_URL = 'https://vitror.com.br';
+const CONTACT_EMAIL = 'contato@vitror.com.br';
+
+type SafetyTag = 'Coletado' | 'Compartilhado' | 'Opcional' | 'Vinculado à identidade';
 
 type SafetyRow = {
   icon: string;
   title: string;
   detail: string;
-  tags: Array<'Coletado' | 'Compartilhado' | 'Opcional'>;
+  tags: SafetyTag[];
 };
 
 const safetyRows: SafetyRow[] = [
   {
     icon: 'badge',
     title: 'Informações pessoais',
-    detail: 'Nome, e-mail, telefone/WhatsApp e dados da loja que você cadastra no portal.',
-    tags: ['Coletado'],
-  },
-  {
-    icon: 'location_on',
-    title: 'Localização',
-    detail: 'Cidade e UF informadas nos anúncios e na vitrine da loja. Não rastreamos sua localização em segundo plano.',
-    tags: ['Coletado'],
-  },
-  {
-    icon: 'photo_camera',
-    title: 'Fotos e arquivos',
-    detail: 'Imagens de veículos, terrenos, logo e capa enviadas por você para publicar anúncios.',
-    tags: ['Coletado', 'Opcional'],
+    detail: 'Nome de usuário e e-mail, informados no cadastro ou no login com Google. A senha é guardada apenas como hash no servidor.',
+    tags: ['Coletado', 'Vinculado à identidade'],
   },
   {
     icon: 'monitoring',
     title: 'Atividade no app',
-    detail: 'Visualizações, contatos gerados e interações com seus anúncios, usados para relatórios de desempenho.',
-    tags: ['Coletado'],
+    detail: 'Favoritos, buscas salvas, anúncios e lojas visualizados, preferências e estado de leitura das notificações.',
+    tags: ['Coletado', 'Vinculado à identidade'],
   },
   {
-    icon: 'share',
-    title: 'Compartilhamento com terceiros',
-    detail: 'Não vendemos seus dados. Compartilhamos apenas o necessário com provedores de hospedagem, e-mail e WhatsApp para operar o serviço.',
+    icon: 'notifications',
+    title: 'IDs do dispositivo',
+    detail: 'Token de notificações push, usado para enviar alertas de preço, novos anúncios e avisos da conta.',
+    tags: ['Coletado', 'Vinculado à identidade'],
+  },
+  {
+    icon: 'chat',
+    title: 'Mensagens',
+    detail: 'A conversa com a loja acontece no WhatsApp, fora do app. O Vitror não lê nem armazena o conteúdo das mensagens.',
     tags: ['Compartilhado'],
   },
 ];
 
-const sections = [
-  { id: 'dados', icon: 'database', title: '1. Quais dados coletamos' },
-  { id: 'uso', icon: 'target', title: '2. Como usamos seus dados' },
-  { id: 'compartilhamento', icon: 'share', title: '3. Compartilhamento' },
-  { id: 'seguranca', icon: 'shield_lock', title: '4. Segurança dos dados' },
-  { id: 'retencao', icon: 'schedule', title: '5. Retenção e exclusão' },
-  { id: 'direitos', icon: 'gavel', title: '6. Seus direitos (LGPD)' },
-  { id: 'cookies', icon: 'cookie', title: '7. Cookies' },
-  { id: 'menores', icon: 'child_care', title: '8. Dados de menores' },
-  { id: 'alteracoes', icon: 'update', title: '9. Alterações nesta política' },
-  { id: 'contato', icon: 'mail', title: '10. Contato' },
+const notCollected = [
+  'Localização precisa por GPS (a cidade de busca é escolhida manualmente e fica salva no aparelho)',
+  'Fotos, câmera, microfone ou contatos do seu celular',
+  'Dados de saúde, financeiros ou biométricos',
+  'Histórico de navegação em outros apps',
 ];
 
-const tagStyle: Record<SafetyRow['tags'][number], string> = {
+const appDetails = [
+  { label: 'Aplicativo', value: `${APP_NAME} (Android e iOS)` },
+  { label: 'Pacote Android', value: PACKAGE_ID },
+  { label: 'Versão', value: `${APP_VERSION} · versionCode 1` },
+  { label: 'Desenvolvedor', value: 'Vitror Marketplace Regional' },
+  { label: 'Site', value: SITE_URL, href: SITE_URL },
+  { label: 'Contato', value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
+  { label: 'Localização', value: 'Eunápolis, Bahia, Brasil' },
+  { label: 'Público-alvo', value: '18 anos ou mais' },
+  { label: 'Categoria na Play', value: 'Compras' },
+];
+
+const tagStyle: Record<SafetyTag, string> = {
   Coletado: 'bg-primary-container text-on-primary-container',
   Compartilhado: 'bg-warning-container text-on-warning-container',
   Opcional: 'bg-surface-variant text-on-surface-variant',
+  'Vinculado à identidade': 'bg-secondary-container text-on-secondary-container',
 };
+
+const sections = [
+  { id: 'app-site', icon: 'smartphone', title: 'App e site' },
+  { id: 'dados', icon: 'database', title: 'Dados coletados' },
+  { id: 'site', icon: 'public', title: 'Site e portal do anunciante' },
+  { id: 'permissoes', icon: 'key', title: 'Permissões do app' },
+  { id: 'uso', icon: 'target', title: 'Como usamos' },
+  { id: 'compartilhamento', icon: 'share', title: 'Compartilhamento' },
+  { id: 'seguranca', icon: 'shield_lock', title: 'Segurança e retenção' },
+  { id: 'exclusao', icon: 'delete', title: 'Exclusão de conta' },
+  { id: 'direitos', icon: 'gavel', title: 'Seus direitos (LGPD)' },
+  { id: 'notificacoes', icon: 'notifications', title: 'Notificações' },
+  { id: 'criancas', icon: 'child_care', title: 'Crianças e público' },
+  { id: 'alteracoes', icon: 'update', title: 'Alterações' },
+  { id: 'contato', icon: 'mail', title: 'Contato' },
+];
 
 export default function PrivacyPolicyPage() {
   return (
@@ -72,7 +95,7 @@ export default function PrivacyPolicyPage() {
               <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />
             </span>
             <span className="flex flex-col min-w-0">
-              <span className="font-label text-label-lg text-on-surface truncate">Vitror Empresas</span>
+              <span className="font-label text-label-lg text-on-surface truncate">{APP_NAME}</span>
               <span className="font-label text-label-sm text-on-surface-variant truncate">Política de Privacidade</span>
             </span>
           </Link>
@@ -95,18 +118,21 @@ export default function PrivacyPolicyPage() {
             <div className="flex flex-col gap-gutter-xs min-w-0">
               <h1 className="font-headline text-headline-md sm:text-headline-lg text-on-surface">Política de Privacidade</h1>
               <p className="font-body text-body-sm text-on-surface-variant">
-                Vitror Empresas · Portal do anunciante · Última atualização em {LAST_UPDATE}
+                Aplicativo {APP_NAME} · {PACKAGE_ID} · Última atualização em {LAST_UPDATE}
               </p>
             </div>
           </div>
           <p className="font-body text-body-md text-on-surface-variant text-pretty">
-            Esta política explica quais dados o portal Vitror Empresas coleta, por que coleta, como protege essas informações
-            e quais escolhas você tem. Tratamos seus dados conforme a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
+            O {APP_NAME} é um marketplace regional para encontrar veículos e terrenos de lojas e imobiliárias verificadas em
+            Eunápolis/BA e região. Esta política vale para o <strong className="text-on-surface">aplicativo mobile</strong>, para o
+            site <strong className="text-on-surface">vitror.com.br</strong> e para o portal do anunciante. Ela explica quais dados
+            tratamos, por quê, como protegemos e como você pode exercer seus direitos, em conformidade com a Google Play e com a
+            LGPD (Lei nº 13.709/2018).
           </p>
           <div className="flex flex-wrap gap-gutter-sm">
             <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
-              Dados protegidos em trânsito
+              Dados criptografados em trânsito
             </span>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>
@@ -114,16 +140,33 @@ export default function PrivacyPolicyPage() {
             </span>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full bg-surface-variant text-on-surface-variant font-label text-label-sm">
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-              Exclusão sob solicitação
+              Exclusão no app e na web
             </span>
           </div>
+        </section>
+
+        <section aria-labelledby="app-details" className="bg-surface rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+          <div className="px-gutter-lg pt-gutter-lg pb-gutter-md">
+            <h2 id="app-details" className="font-title text-title-md text-on-surface">Identificação do app e do site</h2>
+            <p className="font-body text-body-sm text-on-surface-variant">Informações exibidas na ficha da Google Play Console.</p>
+          </div>
+          <dl className="border-t border-outline-variant divide-y divide-outline-variant">
+            {appDetails.map((row) => (
+              <div key={row.label} className="px-gutter-lg py-gutter-sm grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-1 sm:gap-gutter-md items-baseline">
+                <dt className="font-label text-label-md text-on-surface-variant">{row.label}</dt>
+                <dd className="font-body text-body-sm text-on-surface break-words">
+                  {row.href ? <a href={row.href} className="text-primary hover:underline">{row.value}</a> : row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section aria-labelledby="seguranca-resumo" className="bg-surface rounded-xl border border-outline-variant shadow-sm overflow-hidden">
           <div className="px-gutter-lg pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-xs">
             <h2 id="seguranca-resumo" className="font-title text-title-md text-on-surface">Segurança dos dados</h2>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Resumo dos dados tratados pelo Vitror Empresas, no mesmo formato da seção de segurança do Google Play.
+              Resumo compatível com o formulário de Segurança dos dados da Google Play Console.
             </p>
           </div>
           <ul className="divide-y divide-outline-variant border-t border-outline-variant">
@@ -144,11 +187,16 @@ export default function PrivacyPolicyPage() {
               </li>
             ))}
           </ul>
-          <div className="px-gutter-lg py-gutter-md bg-surface-variant flex items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">verified_user</span>
-            <p className="font-body text-label-sm text-on-surface-variant">
-              Dados criptografados em trânsito. Você pode solicitar acesso, correção ou exclusão a qualquer momento.
-            </p>
+          <div className="px-gutter-lg py-gutter-md bg-surface-variant flex flex-col gap-gutter-xs">
+            <p className="font-label text-label-md text-on-surface">O app não coleta:</p>
+            <ul className="flex flex-col gap-1">
+              {notCollected.map((item) => (
+                <li key={item} className="flex items-start gap-gutter-sm font-body text-label-sm text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[16px] mt-0.5 shrink-0" aria-hidden="true">block</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -168,100 +216,150 @@ export default function PrivacyPolicyPage() {
         </nav>
 
         <div className="flex flex-col gap-gutter-lg">
-          <Section id="dados" icon="database" title={sections[0].title}>
-            <p>Coletamos apenas o necessário para operar o portal do anunciante:</p>
+          <Section id="app-site" icon="smartphone" title="App e site">
+            <p>
+              Esta política se aplica a três superfícies do {APP_NAME}:
+            </p>
             <BulletList items={[
-              'Dados de conta: nome, e-mail, nome de usuário e senha (armazenada de forma criptografada).',
-              'Dados da loja: nome, descrição, endereço, cidade/UF, WhatsApp, CRECI e imagens de perfil e capa.',
-              'Dados de anúncios: informações de veículos e terrenos, fotos, preço e localização.',
-              'Dados de uso: páginas acessadas, visualizações de anúncios e contatos iniciados.',
-              'Dados técnicos: endereço IP, navegador e dispositivo, registrados automaticamente por segurança.',
+              `Aplicativo mobile ${APP_NAME} para Android e iOS (pacote ${PACKAGE_ID}), disponível na Google Play.`,
+              `Site público ${SITE_URL}, onde os anúncios de veículos e terrenos são exibidos.`,
+              'Portal do anunciante, usado por lojas e imobiliárias para publicar anúncios, gerenciar a vitrine e campanhas.',
             ]} />
+            <p>
+              O controlador dos dados é a Vitror Marketplace Regional, com sede em Eunápolis, Bahia, Brasil. Contato do
+              encarregado de dados: <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.
+            </p>
           </Section>
 
-          <Section id="uso" icon="target" title={sections[1].title}>
-            <p>Usamos seus dados para as seguintes finalidades:</p>
+          <Section id="dados" icon="database" title="Dados coletados">
+            <p>No aplicativo, coletamos apenas o necessário para operar o serviço:</p>
             <BulletList items={[
-              'Criar e manter sua conta e autenticar seu acesso ao portal.',
-              'Publicar seus anúncios e sua vitrine para potenciais compradores.',
-              'Conectar interessados ao WhatsApp da sua loja.',
-              'Gerar relatórios de desempenho e melhorar seus resultados.',
-              'Prevenir fraudes, cumprir obrigações legais e responder solicitações.',
+              'Dados de conta: nome de usuário, e-mail, identificador da conta e data de criação. Senha apenas como hash no servidor.',
+              'Dados de uso: favoritos, buscas salvas, itens visualizados, região de busca escolhida, preferência por alertas e notificações lidas.',
+              'Dados do dispositivo: token de notificações push e informações técnicas mínimas para autenticação e registro de erros.',
+              'Dados de autenticação: sessão e tokens guardados no armazenamento seguro do aparelho (Expo SecureStore).',
             ]} />
             <Note>
-              O tratamento é feito com base na execução do contrato, no seu consentimento e no legítimo interesse, conforme o art. 7º da LGPD.
+              Favoritos, usuário e itens recentes também ficam salvos localmente no aparelho (AsyncStorage). A cidade e o raio de
+              busca não são enviados à API.
             </Note>
           </Section>
 
-          <Section id="compartilhamento" icon="share" title={sections[2].title}>
-            <p>Não vendemos nem alugamos seus dados pessoais. Compartilhamos apenas quando necessário com:</p>
+          <Section id="site" icon="public" title="Site e portal do anunciante">
+            <p>
+              No site e no portal do anunciante, além dos dados de conta, tratamos as informações que a loja publica:
+              nome da loja, descrição, endereço, cidade/UF, WhatsApp, CRECI, imagens de perfil e capa, fotos e dados dos
+              anúncios. Esses dados ficam visíveis publicamente quando vinculados a um anúncio.
+            </p>
+            <p>
+              Usamos cookies e armazenamento local apenas para manter sua sessão autenticada e lembrar preferências. Não usamos
+              cookies de publicidade de terceiros.
+            </p>
+          </Section>
+
+          <Section id="permissoes" icon="key" title="Permissões do app">
             <BulletList items={[
-              'Provedores de hospedagem e banco de dados que operam a plataforma.',
-              'Serviços de mensageria e e-mail usados para comunicação com você.',
+              'Notificações (POST_NOTIFICATIONS): solicitada em tempo de execução para enviar alertas de preço e avisos. Pode ser negada ou desativada a qualquer momento.',
+              'Internet e vibração: necessárias para carregar anúncios e autenticar sua conta.',
+              'O app não usa GPS, câmera, microfone, contatos ou acesso a fotos.',
+            ]} />
+          </Section>
+
+          <Section id="uso" icon="target" title="Como usamos">
+            <BulletList items={[
+              'Criar e autenticar sua conta, inclusive pelo login com Google.',
+              'Salvar favoritos, buscas e preferências e personalizar sua experiência.',
+              'Enviar alertas de preço, novos anúncios e avisos da conta.',
+              'Exibir anúncios de lojas verificadas e conectar você ao WhatsApp do anunciante.',
+              'Prestar suporte, prevenir fraudes, manter a segurança e cumprir obrigações legais.',
+            ]} />
+            <Note>
+              O tratamento se apoia na execução do contrato, no seu consentimento e no legítimo interesse, conforme o art. 7º da LGPD.
+            </Note>
+          </Section>
+
+          <Section id="compartilhamento" icon="share" title="Compartilhamento">
+            <p>Não vendemos nem alugamos seus dados. Compartilhamos apenas quando necessário com:</p>
+            <BulletList items={[
+              'Lojas e imobiliárias anunciantes, somente quando você inicia uma conversa pelo WhatsApp.',
+              'Provedores de infraestrutura, hospedagem, login Google e serviço de push, que tratam dados em nosso nome.',
               'Autoridades públicas, quando houver obrigação legal.',
             ]} />
             <p>Fornecedores recebem somente os dados necessários e são contratualmente obrigados a protegê-los.</p>
           </Section>
 
-          <Section id="seguranca" icon="shield_lock" title={sections[3].title}>
-            <p>Aplicamos medidas técnicas e administrativas para proteger suas informações, entre elas:</p>
+          <Section id="seguranca" icon="shield_lock" title="Segurança e retenção">
+            <p>Aplicamos medidas técnicas e administrativas para proteger suas informações:</p>
             <BulletList items={[
-              'Criptografia em trânsito (HTTPS) e senhas com hash irreversível.',
-              'Controle de acesso por perfil e autenticação de usuário.',
-              'Monitoramento de acessos e backup dos dados.',
+              'HTTPS em todas as comunicações e senhas armazenadas com hash irreversível.',
+              'Sessão e tokens no armazenamento seguro do dispositivo.',
+              'Controle de acesso por perfil, monitoramento e backup dos dados.',
             ]} />
             <p>
-              Nenhum sistema é totalmente imune a incidentes. Em caso de vazamento relevante, notificaremos os titulares afetados
-              e a Autoridade Nacional de Proteção de Dados (ANPD), conforme a legislação.
+              Mantemos seus dados enquanto a conta existir ou pelo período necessário para cumprir obrigações legais, fiscais
+              e contratuais. Registros de acesso são conservados pelo prazo legal de 6 meses. Após a exclusão, backups podem
+              reter os dados por até 90 dias.
             </p>
-          </Section>
-
-          <Section id="retencao" icon="schedule" title={sections[4].title}>
             <p>
-              Mantemos seus dados enquanto sua conta estiver ativa ou pelo período necessário para cumprir obrigações legais,
-              fiscais e contratuais. Anúncios removidos podem permanecer por até 90 dias em backups, e registros de acesso
-              são conservados pelo prazo legal de 6 meses.
+              Nenhum sistema é totalmente imune a incidentes. Em caso de vazamento relevante, notificaremos os titulares
+              afetados e a ANPD, conforme a legislação.
             </p>
-            <Note>
-              Para excluir sua conta e seus dados, envie uma solicitação para {CONTACT_EMAIL}. Responderemos em até 15 dias.
-            </Note>
           </Section>
 
-          <Section id="direitos" icon="gavel" title={sections[5].title}>
+          <Section id="exclusao" icon="delete" title="Exclusão de conta">
+            <p>Você pode excluir sua conta e seus dados de duas formas:</p>
+            <BulletList items={[
+              'Pelo app: Perfil → Excluir minha conta → confirmar em Excluir.',
+              `Pela web: envie um e-mail para ${CONTACT_EMAIL} com o assunto "Exclusão de conta", a partir do endereço cadastrado.`,
+            ]} />
+            <p>
+              A conta é apagada do servidor e a sessão, favoritos e preferências salvos no dispositivo são removidos.
+              Responderemos em até 30 dias após confirmar sua identidade. Registros exigidos por lei podem ser mantidos
+              pelo prazo legal, com acesso restrito.
+            </p>
+            <a
+              href={`mailto:${CONTACT_EMAIL}?subject=Exclus%C3%A3o%20de%20conta`}
+              className="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity self-start"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+              Solicitar exclusão por e-mail
+            </a>
+          </Section>
+
+          <Section id="direitos" icon="gavel" title="Seus direitos (LGPD)">
             <p>A LGPD garante a você, a qualquer momento e gratuitamente:</p>
             <BulletList items={[
-              'Confirmação de que tratamos seus dados e acesso a eles.',
+              'Confirmação de tratamento e acesso aos seus dados.',
               'Correção de dados incompletos, inexatos ou desatualizados.',
               'Anonimização, bloqueio ou eliminação de dados desnecessários.',
               'Portabilidade e informação sobre compartilhamentos.',
               'Revogação do consentimento e oposição a tratamentos.',
             ]} />
-            <p>Para exercer esses direitos, use o e-mail da seção de contato. Podemos pedir uma confirmação de identidade para sua segurança.</p>
+            <p>Para exercer esses direitos, use o e-mail da seção de contato. Podemos pedir confirmação de identidade para sua segurança.</p>
           </Section>
 
-          <Section id="cookies" icon="cookie" title={sections[6].title}>
+          <Section id="notificacoes" icon="notifications" title="Notificações">
             <p>
-              Usamos cookies e armazenamento local estritamente para manter sua sessão autenticada e lembrar preferências.
-              Não utilizamos cookies de publicidade de terceiros no portal. Você pode limpar esses dados no navegador, mas isso
-              encerrará sua sessão.
+              Você pode desativar as notificações nas configurações do Android ou dentro do app, em Meu perfil → Alertas de preço.
+              A desativação não impede o uso das demais funcionalidades.
             </p>
           </Section>
 
-          <Section id="menores" icon="child_care" title={sections[7].title}>
+          <Section id="criancas" icon="child_care" title="Crianças e público">
             <p>
-              O Vitror Empresas é destinado a maiores de 18 anos. Não coletamos intencionalmente dados de crianças ou
-              adolescentes. Se identificarmos esse tipo de dado, ele será excluído.
+              O {APP_NAME} é destinado a maiores de 18 anos e não é direcionado a menores de 13 anos. Não coletamos
+              intencionalmente dados de crianças ou adolescentes. Se identificarmos esse tipo de dado, ele será excluído.
             </p>
           </Section>
 
-          <Section id="alteracoes" icon="update" title={sections[8].title}>
+          <Section id="alteracoes" icon="update" title="Alterações">
             <p>
               Podemos atualizar esta política para refletir mudanças no serviço ou na legislação. A data de última atualização
-              será sempre exibida no topo, e mudanças relevantes serão comunicadas no portal ou por e-mail.
+              será sempre exibida no topo, e mudanças relevantes serão comunicadas no aplicativo ou por e-mail.
             </p>
           </Section>
 
-          <Section id="contato" icon="mail" title={sections[9].title}>
+          <Section id="contato" icon="mail" title="Contato">
             <p>Dúvidas, solicitações ou reclamações sobre privacidade podem ser enviadas ao nosso encarregado de dados:</p>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
@@ -271,7 +369,7 @@ export default function PrivacyPolicyPage() {
               {CONTACT_EMAIL}
             </a>
             <p className="text-label-sm">
-              Vitror Marketplace Regional · Eunápolis, Bahia, Brasil. Você também pode acionar a ANPD em gov.br/anpd.
+              Vitror Marketplace Regional · Eunápolis, Bahia, Brasil · {SITE_URL}. Você também pode acionar a ANPD em gov.br/anpd.
             </p>
           </Section>
         </div>
@@ -279,7 +377,8 @@ export default function PrivacyPolicyPage() {
         <footer className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm border-t border-outline-variant pt-gutter-lg pb-gutter-md">
           <p className="font-body text-label-sm text-on-surface-variant">© {new Date().getFullYear()} Vitror. Todos os direitos reservados.</p>
           <div className="flex items-center gap-gutter-md">
-            <a href="#dados" className="font-label text-label-sm text-on-surface-variant hover:text-primary">Termos de uso</a>
+            <a href="#app-site" className="font-label text-label-sm text-on-surface-variant hover:text-primary">App e site</a>
+            <a href="#exclusao" className="font-label text-label-sm text-on-surface-variant hover:text-primary">Exclusão de conta</a>
             <Link to="/login" className="font-label text-label-sm text-primary hover:underline">Acessar portal</Link>
           </div>
         </footer>
