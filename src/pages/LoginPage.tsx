@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { login, register, API_BASE } from '../lib/api';
+import { Link, useNavigate } from 'react-router-dom';
+import { login, register } from '../lib/api';
 import { setSession } from '../lib/auth';
 
 export default function LoginPage() {
@@ -126,9 +126,10 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="rounded-lg bg-surface-variant px-4 py-3 text-on-surface-variant font-body text-label-sm leading-5">
-              <strong className="text-on-surface">Conexão:</strong> {API_BASE}. Para login funcionar, o Strapi precisa estar rodando e o registro de usuários habilitado.
-            </div>
+            <p className="font-body text-label-sm text-on-surface-variant text-center">
+              Ao continuar, você concorda com a nossa{' '}
+              <Link to="/privacidade" className="font-label text-primary hover:underline">Política de Privacidade</Link>.
+            </p>
           </section>
         </main>
       </div>

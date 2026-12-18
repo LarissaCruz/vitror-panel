@@ -8,6 +8,7 @@ import NewListingPage from './pages/NewListingPage';
 import NewLandPage from './pages/NewLandPage';
 import StoreTeamPage from './pages/StoreTeamPage';
 import NewCampaignPage from './pages/NewCampaignPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import { getToken } from './lib/auth';
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -23,6 +24,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
+        <Route path="/privacidade" element={<PrivacyPolicyPage />} />
         <Route element={<RequireAuth><Layout /></RequireAuth>}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
