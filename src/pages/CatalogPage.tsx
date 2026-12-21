@@ -5,6 +5,7 @@ import CityUfFields from '../components/CityUfFields';
 import { formatCity, parseCity } from '../lib/locations';
 import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
 import { relationId, useAccess } from '../lib/access';
+import { useVehicleOptions } from '../lib/useVehicleOptions';
 import type { Campaign, Listing, Media } from '../lib/types';
 
 export default function CatalogPage() {
@@ -22,6 +23,7 @@ export default function CatalogPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const editPhotoInput = useRef<HTMLInputElement>(null);
   const { sellers, memberIds, isMine } = useAccess();
+  const { brands: vehicleBrands, models: vehicleModels, brandsLoading, modelsLoading } = useVehicleOptions(editing?.kind === 'moto' ? 'moto' : 'car', editForm.brand, editForm.model);
   const setEdit = (k: string, v: string) => setEditForm((f) => ({ ...f, [k]: v }));
   const isMineListing = (item: Listing) => {
     const storeId = relationId(item.store);
@@ -333,8 +335,18 @@ export default function CatalogPage() {
                 </>
               ) : (
                 <>
-                  <Field label="Marca"><input value={editForm.brand} onChange={(e) => setEdit('brand', e.target.value)} className={inputCls} /></Field>
-                  <Field label="Modelo"><input value={editForm.model} onChange={(e) => setEdit('model', e.target.value)} className={inputCls} /></Field>
+                  <Field label="Marca">
+                    <select value={editForm.brand} onChange={(e) => setEditForm(f => ({ ...f, brand: e.target.value, model: '' }))} disabled={brandsLoading} className={`${inputCls} disabled:opacity-60`}>
+                      <option value="">{brandsLoading ? 'Carregando marcas...' : 'Selecione a marca'}</option>
+                      {vehicleBrands.map((b) => <option key={b} value={b}>{b}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="Modelo">
+                    <select value={editForm.model} onChange={(e) => setEdit('model', e.target.value)} disabled={!editForm.brand || modelsLoading} className={`${inputCls} disabled:opacity-60`}>
+                      <option value="">{!editForm.brand ? 'Escolha a marca primeiro' : modelsLoading ? 'Carregando modelos...' : 'Selecione o modelo'}</option>
+                      {vehicleModels.map((m) => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </Field>
                   <Field label="Ano"><input type="number" value={editForm.year} onChange={(e) => setEdit('year', e.target.value)} className={inputCls} /></Field>
                   <Field label="Quilometragem (km)"><input type="number" min="0" value={editForm.mileageKm} onChange={(e) => setEdit('mileageKm', e.target.value)} className={inputCls} /></Field>
                   <Field label="Combustível">

@@ -6,6 +6,7 @@ import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, listingsApi } from '../lib/services';
 import { relationId, useAccess } from '../lib/access';
+import { useVehicleOptions } from '../lib/useVehicleOptions';
 import type { Campaign } from '../lib/types';
 
 export default function NewListingPage() {
@@ -21,6 +22,7 @@ export default function NewListingPage() {
     condition: 'Seminovo / Usado', description: '', seller: '', campaign: '', store: '',
   });
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+  const { brands, models, brandsLoading, modelsLoading, brandsError, modelsError } = useVehicleOptions(form.kind, form.brand, form.model);
 
   useEffect(() => {
     campaignsApi.list()
@@ -96,7 +98,7 @@ export default function NewListingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <Field label="Título do anúncio *"><input required value={form.title} onChange={e=>set('title',e.target.value)} className={inputCls} placeholder="Ex.: Toyota Corolla Cross XRE 2.0" /></Field>
             <Field label="Tipo de veículo">
-              <select value={`${form.kind}|${form.bodyType}`} onChange={e=>{ const [kind, bodyType] = e.target.value.split('|'); setForm(f => ({ ...f, kind: kind as 'car'|'moto', bodyType })); }} className={inputCls}>
+              <select value={`${form.kind}|${form.bodyType}`} onChange={e=>{ const [kind, bodyType] = e.target.value.split('|'); setForm(f => ({ ...f, kind: kind as 'car'|'moto', bodyType, brand: '', model: '' })); }} className={inputCls}>
                 <option value="car|Hatch">Carro · Hatch</option>
                 <option value="car|Sedan">Carro · Sedan</option>
                 <option value="car|SUV">Carro · SUV</option>
@@ -106,12 +108,18 @@ export default function NewListingPage() {
               </select>
             </Field>
             <Field label="Marca">
-              <input list="brand-options" value={form.brand} onChange={e=>set('brand',e.target.value)} className={inputCls} placeholder="Toyota" />
-              <datalist id="brand-options">{BRANDS.map(b => <option key={b} value={b} />)}</datalist>
+              <select value={form.brand} onChange={e => setForm(f => ({ ...f, brand: e.target.value, model: '' }))} disabled={brandsLoading} className={`${inputCls} disabled:opacity-60`}>
+                <option value="">{brandsLoading ? 'Carregando marcas...' : 'Selecione a marca'}</option>
+                {brands.map(b => <option key={b} value={b}>{b}</option>)}
+              </select>
+              {brandsError && <span className="font-label text-label-sm text-on-surface-variant">Lista FIPE indisponível; usando a lista local.</span>}
             </Field>
             <Field label="Modelo">
-              <input list="model-options" value={form.model} onChange={e=>set('model',e.target.value)} className={inputCls} placeholder="Corolla Cross" />
-              <datalist id="model-options">{(MODELS[form.brand] || []).map(m => <option key={m} value={m} />)}</datalist>
+              <select value={form.model} onChange={e=>set('model',e.target.value)} disabled={!form.brand || modelsLoading} className={`${inputCls} disabled:opacity-60`}>
+                <option value="">{!form.brand ? 'Escolha a marca primeiro' : modelsLoading ? 'Carregando modelos...' : 'Selecione o modelo'}</option>
+                {models.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+              {modelsError && <span className="font-label text-label-sm text-on-surface-variant">Não foi possível carregar os modelos da FIPE.</span>}
             </Field>
             <Field label="Preço (R$) *"><input required type="number" min="0" step="0.01" value={form.price} onChange={e=>set('price',e.target.value)} className={inputCls} placeholder="149900" /></Field>
             <Field label="Ano modelo"><input type="number" value={form.year} onChange={e=>set('year',e.target.value)} className={inputCls} placeholder="2023" /></Field>
@@ -200,16 +208,4 @@ function TypeBtn({ active, icon, title, desc, onClick }: { active: boolean; icon
 }
 const inputCls = "w-full rounded-DEFAULT border border-outline-variant bg-background px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:bg-surface focus:outline-none";
 
-const BRANDS = ['Toyota', 'Jeep', 'Honda', 'Volkswagen', 'Fiat', 'Chevrolet', 'Ford', 'Hyundai', 'Renault', 'Nissan'];
-const MODELS: Record<string, string[]> = {
-  Toyota: ['Corolla Cross', 'Corolla', 'Hilux', 'Yaris'],
-  Jeep: ['Compass', 'Renegade'],
-  Honda: ['Civic', 'HR-V', 'City'],
-  Volkswagen: ['Nivus', 'T-Cross', 'Polo', 'Amarok'],
-  Fiat: ['Toro', 'Pulse', 'Strada'],
-  Chevrolet: ['Tracker', 'Onix', 'S10'],
-  Ford: ['Ranger', 'Bronco', 'Territory'],
-  Hyundai: ['Creta', 'HB20', 'Tucson'],
-  Renault: ['Duster', 'Kwid', 'Oroch'],
-  Nissan: ['Kicks', 'Frontier', 'Versa'],
-};
+
