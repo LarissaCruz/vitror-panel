@@ -13,6 +13,7 @@ type TeamRow = {
   storeName?: string;
   permissions: PanelPermission[];
   active: boolean;
+  phone?: string;
   profileId?: string;
 };
 
@@ -20,12 +21,13 @@ type TeamForm = {
   username: string;
   email: string;
   password: string;
+  phone: string;
   store: string;
   permissions: PanelPermission[];
   active: boolean;
 };
 
-const emptyForm: TeamForm = { username: '', email: '', password: '', store: '', permissions: ['dashboard', 'catalog'], active: true };
+const emptyForm: TeamForm = { username: '', email: '', password: '', phone: '', store: '', permissions: ['dashboard', 'catalog'], active: true };
 const inputCls = 'w-full rounded-DEFAULT border border-outline-variant bg-background px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:bg-surface focus:outline-none';
 
 export default function TeamPage() {
@@ -82,6 +84,7 @@ export default function TeamPage() {
         storeName: profile.store?.name,
         permissions: (profile.permissions || []).filter(isPanelPermission),
         active: profile.active !== false,
+        phone: profile.phone,
         profileId: profile.documentId ?? String(profile.id),
       });
     }
@@ -158,6 +161,7 @@ export default function TeamPage() {
       store: row.storeId || '',
       permissions: row.permissions,
       active: row.active,
+      phone: row.phone || '',
     });
     setFormError(null);
     setOpen(true);
@@ -201,12 +205,13 @@ export default function TeamPage() {
           store: Number(form.store),
           permissions: form.permissions,
           active: form.active,
+          phone: form.phone,
         });
         setNotice(mode === 'existing'
           ? 'Funcionário vinculado com as permissões definidas.'
           : 'Funcionário cadastrado. Ele já pode entrar no painel com o e-mail e a senha definidos.');
       } else if (editing.profileId) {
-        await teamApi.update(editing.profileId, { permissions: form.permissions, active: form.active });
+        await teamApi.update(editing.profileId, { permissions: form.permissions, active: form.active, phone: form.phone });
         setNotice('Permissões atualizadas.');
       } else {
         await teamApi.create({
@@ -214,6 +219,7 @@ export default function TeamPage() {
           store: Number(form.store),
           permissions: form.permissions,
           active: form.active,
+          phone: form.phone,
         });
         setNotice('Perfil de permissões criado para o funcionário.');
       }
@@ -305,6 +311,12 @@ export default function TeamPage() {
                             </span>
                           </div>
                           <span className="font-label text-label-sm text-on-surface-variant truncate">{row.user.email || 'Sem e-mail'}</span>
+                          {row.phone && (
+                            <span className="inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
+                              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">call</span>
+                              {row.phone}
+                            </span>
+                          )}
                           {row.storeName && (
                             <span className="inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
                               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">storefront</span>
@@ -404,6 +416,10 @@ export default function TeamPage() {
                   )}
                 </div>
               )}
+              <Field label="Telefone (opcional)">
+                <input type="tel" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} className={inputCls} placeholder="73999999999" />
+                <span className="font-label text-label-sm text-on-surface-variant">Usado no botão "Tenho interesse" dos anúncios. Se ficar vazio, o contato usa o telefone da loja.</span>
+              </Field>
               <Field label="Loja *">
                 <select required value={form.store} onChange={(e) => setForm((f) => ({ ...f, store: e.target.value }))} disabled={!!editing?.profileId} className={`${inputCls} disabled:opacity-70`}>
                   {stores.length === 0 && <option value="">Nenhuma loja disponível</option>}

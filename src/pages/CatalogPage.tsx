@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
-import CityUfFields from '../components/CityUfFields';
+import CityListField from '../components/CityListField';
 import { formatCity, parseCity } from '../lib/locations';
 import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
 import { relationId, useAccess } from '../lib/access';
@@ -102,6 +102,7 @@ export default function CatalogPage() {
       price: item.price !== undefined && item.price !== null ? String(item.price) : '',
       city: location.city,
       uf: location.uf,
+      cities: (item.cities || []).filter((cityName) => cityName.toLowerCase() !== item.city.toLowerCase()),
       status: item.status || 'published',
       seller: item.seller?.id !== undefined ? String(item.seller.id) : '',
       campaign: item.campaign?.id !== undefined ? String(item.campaign.id) : '',
@@ -138,6 +139,7 @@ export default function CatalogPage() {
         title: editForm.title,
         price: Number(editForm.price || 0),
         city: formatCity(editForm.city, editForm.uf),
+        cities: [formatCity(editForm.city, editForm.uf), ...editForm.cities],
         status: editForm.status,
         seller: editForm.seller ? Number(editForm.seller) : null,
         campaign: editForm.campaign ? Number(editForm.campaign) : null,
@@ -230,7 +232,7 @@ export default function CatalogPage() {
                     <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface">{item.store && typeof item.store === 'object' && 'name' in item.store ? (item.store as any).name : '-'}</td>
                     <td className="px-gutter-lg py-gutter-md font-label text-label-lg text-primary tabular-nums">{formatBRL(item.price)}</td>
                     <td className="px-gutter-lg py-gutter-md"><span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${statusTone(item.status)}`}>{statusLabel(item.status)}</span></td>
-                    <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">{item.city}</td>
+                    <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">{item.cities?.length ? item.cities.join(' · ') : item.city}</td>
                     <td className="px-gutter-lg py-gutter-md text-right">
                       <div className="inline-flex items-center gap-gutter-xs flex-wrap justify-end">
                         <ActionBtn disabled={busyId===String(item.id)} onClick={() => startEdit(item)} label="Editar" />
@@ -263,7 +265,13 @@ export default function CatalogPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <Field label="Título *"><input required value={editForm.title} onChange={(e) => setEdit('title', e.target.value)} className={inputCls} /></Field>
               <Field label="Preço (R$) *"><input required type="number" min="0" step="0.01" value={editForm.price} onChange={(e) => setEdit('price', e.target.value)} className={inputCls} /></Field>
-              <CityUfFields city={editForm.city} uf={editForm.uf} onChange={({ city, uf }) => setEditForm((f) => ({ ...f, city, uf }))} />
+              <CityListField
+                city={editForm.city}
+                uf={editForm.uf}
+                extras={editForm.cities}
+                onChange={({ city, uf }) => setEditForm((f) => ({ ...f, city, uf }))}
+                onExtrasChange={(cities) => setEditForm((f) => ({ ...f, cities }))}
+              />
               <Field label="Status">
                 <select value={editForm.status} onChange={(e) => setEdit('status', e.target.value)} className={inputCls}>
                   <option value="published">Publicado</option>
@@ -404,7 +412,7 @@ function sellerLabel(seller: { id: number; name?: string; username?: string; ema
 }
 
 const emptyEdit = {
-  title: '', price: '', city: '', uf: '', status: 'published', seller: '', campaign: '', description: '',
+  title: '', price: '', city: '', uf: '', cities: [] as string[], status: 'published', seller: '', campaign: '', description: '',
   brand: '', model: '', year: '', mileageKm: '', fuel: '', transmission: '', bodyType: '', condition: '',
   areaM2: '', zoning: '', topography: '',
 };

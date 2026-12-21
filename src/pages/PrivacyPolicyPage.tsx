@@ -45,7 +45,7 @@ const safetyRows: SafetyRow[] = [
 ];
 
 const notCollected = [
-  'Localização precisa por GPS (a cidade de busca é escolhida manualmente e fica salva no aparelho)',
+  'Localização em segundo plano ou envio de coordenadas aos servidores',
   'Fotos, câmera, microfone ou contatos do seu celular',
   'Dados de saúde, financeiros ou biométricos',
   'Histórico de navegação em outros apps',
@@ -239,6 +239,7 @@ export default function PrivacyPolicyPage() {
               'Dados de uso: favoritos, buscas salvas, itens visualizados, região de busca escolhida, preferência por alertas e notificações lidas.',
               'Dados do dispositivo: token de notificações push e informações técnicas mínimas para autenticação e registro de erros.',
               'Dados de autenticação: sessão e tokens guardados no armazenamento seguro do aparelho (Expo SecureStore).',
+              'Localização (opcional): com sua permissão, a cidade atual é identificada no aparelho e salva localmente para priorizar anúncios próximos. As coordenadas não são enviadas aos servidores.',
             ]} />
             <Note>
               Favoritos, usuário e itens recentes também ficam salvos localmente no aparelho (AsyncStorage). A cidade e o raio de
@@ -261,8 +262,9 @@ export default function PrivacyPolicyPage() {
           <Section id="permissoes" icon="key" title="Permissões do app">
             <BulletList items={[
               'Notificações (POST_NOTIFICATIONS): solicitada em tempo de execução para enviar alertas de preço e avisos. Pode ser negada ou desativada a qualquer momento.',
+              'Localização (opcional): em primeiro plano, com sua permissão, para identificar sua cidade e priorizar anúncios próximos. As coordenadas não são enviadas aos servidores e o app não acessa localização em segundo plano.',
               'Internet e vibração: necessárias para carregar anúncios e autenticar sua conta.',
-              'O app não usa GPS, câmera, microfone, contatos ou acesso a fotos.',
+              'O app não usa câmera, microfone, contatos ou acesso a fotos do seu celular.',
             ]} />
           </Section>
 

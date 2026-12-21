@@ -46,9 +46,9 @@ export const teamApi = {
     if (!found) throw new Error('Nenhum usuário cadastrado com este e-mail.');
     return found;
   },
-  create: (data: { user: number; store: number; permissions: string[]; active?: boolean }) =>
+  create: (data: { user: number; store: number; permissions: string[]; active?: boolean; phone?: string }) =>
     api.post<StrapiOne<TeamMember>>('/api/employee-profiles', { data }),
-  update: (id: string | number, data: { permissions?: string[]; active?: boolean }) =>
+  update: (id: string | number, data: { permissions?: string[]; active?: boolean; phone?: string }) =>
     api.put<StrapiOne<TeamMember>>('/api/employee-profiles/' + id, { data }),
   remove: (id: string | number) =>
     api.del<StrapiOne<{ documentId: string; deleted: boolean }>>('/api/employee-profiles/' + id),

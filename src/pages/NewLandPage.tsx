@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PhotoUpload, { type Photo } from '../components/PhotoUpload';
-import CityUfFields from '../components/CityUfFields';
+import CityListField from '../components/CityListField';
 import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, listingsApi } from '../lib/services';
@@ -16,7 +16,7 @@ export default function NewLandPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
-    title: '', price: '', city: 'Eunápolis', uf: 'BA', status: 'published' as 'published'|'paused'|'sold',
+    title: '', price: '', city: 'Eunápolis', uf: 'BA', cities: [] as string[], status: 'published' as 'published'|'paused'|'sold',
     areaM2: '', frontageM: '', depthM: '', zoning: 'Residencial', topography: 'Plano',
     hasWater: false, hasEnergy: false, hasSewage: false, hasStreetAccess: false,
     description: '', seller: '', campaign: '', store: '',
@@ -48,6 +48,7 @@ export default function NewLandPage() {
         kind: 'land',
         price: Number(form.price || 0),
         city: formatCity(form.city, form.uf),
+        cities: [formatCity(form.city, form.uf), ...form.cities],
         status: form.status,
         description: form.description || undefined,
         store: form.store ? Number(form.store) : undefined,
@@ -111,7 +112,13 @@ export default function NewLandPage() {
                 <option>Plano</option><option>Aclive</option><option>Declive</option><option>Irregular</option>
               </select>
             </Field>
-            <CityUfFields city={form.city} uf={form.uf} onChange={({ city, uf }) => setForm((f) => ({ ...f, city, uf }))} />
+            <CityListField
+              city={form.city}
+              uf={form.uf}
+              extras={form.cities}
+              onChange={({ city, uf }) => setForm((f) => ({ ...f, city, uf }))}
+              onExtrasChange={(cities) => setForm((f) => ({ ...f, cities }))}
+            />
             <Field label="Loja *">
               <select required value={form.store} onChange={e=>set('store',e.target.value)} className={inputCls}>
                 {stores.length === 0 && <option value="">Nenhuma loja vinculada</option>}

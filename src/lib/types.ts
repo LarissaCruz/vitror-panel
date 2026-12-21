@@ -63,6 +63,7 @@ export type Listing = {
   kind: 'car' | 'moto' | 'land';
   price: number;
   city: string;
+  cities?: string[];
   regionLabel?: string;
   badgeText?: string;
   badgeTone?: 'accent' | 'success' | 'primary';
@@ -84,6 +85,7 @@ export type TeamMember = {
   documentId?: string;
   permissions?: PanelPermission[];
   active?: boolean;
+  phone?: string;
   user?: { id: ID; username?: string; email?: string; name?: string } | null;
   store?: { id: ID; documentId?: string; name?: string } | null;
   createdAt?: string;
