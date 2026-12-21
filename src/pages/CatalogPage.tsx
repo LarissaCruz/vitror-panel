@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
 import CityUfFields from '../components/CityUfFields';
 import { formatCity, parseCity } from '../lib/locations';
 import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
-import { sellerName, useSellers } from '../lib/useSellers';
+import { relationId, useAccess } from '../lib/access';
 import type { Campaign, Listing, Media } from '../lib/types';
 
 export default function CatalogPage() {
@@ -21,8 +21,15 @@ export default function CatalogPage() {
   const [editNewPhotos, setEditNewPhotos] = useState<{ file: File; url: string }[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const editPhotoInput = useRef<HTMLInputElement>(null);
-  const { sellers, sellerHint } = useSellers();
+  const { sellers, memberIds, isMine } = useAccess();
   const setEdit = (k: string, v: string) => setEditForm((f) => ({ ...f, [k]: v }));
+  const isMineListing = (item: Listing) => {
+    const storeId = relationId(item.store);
+    if (storeId) return isMine(storeId);
+    return item.seller?.id !== undefined && memberIds.includes(Number(item.seller.id));
+  };
+  const visibleItems = items.filter(isMineListing);
+  const visibleCampaigns = campaigns.filter((c) => isMine(relationId(c.store)));
 
   useEffect(() => {
     campaignsApi.list()
@@ -38,12 +45,12 @@ export default function CatalogPage() {
 
   useEffect(() => { load(); }, [status]);
 
-  const counts = useMemo(() => ({
-    all: items.length,
-    published: items.filter(i => i.status === 'published').length,
-    paused: items.filter(i => i.status === 'paused').length,
-    sold: items.filter(i => i.status === 'sold').length,
-  }), [items]);
+  const counts = {
+    all: visibleItems.length,
+    published: visibleItems.filter(i => i.status === 'published').length,
+    paused: visibleItems.filter(i => i.status === 'paused').length,
+    sold: visibleItems.filter(i => i.status === 'sold').length,
+  };
 
   async function setItemStatus(item: Listing, next: Listing['status']) {
     try { setBusyId(String(item.id)); await listingsApi.update(item.documentId ?? item.id, { status: next }); await load(); }
@@ -160,7 +167,7 @@ export default function CatalogPage() {
     finally { setEditBusy(false); }
   }
 
-  const filtered = search ? items.filter(i => i.title.toLowerCase().includes(search.toLowerCase())) : items;
+  const filtered = search ? visibleItems.filter(i => i.title.toLowerCase().includes(search.toLowerCase())) : visibleItems;
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg">
@@ -168,7 +175,7 @@ export default function CatalogPage() {
 
       <section className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm flex-wrap" aria-label="Status dos anúncios">
-          <FilterBtn active={status===''} onClick={() => setStatus('')} label={`Todos (${items.length})`} />
+          <FilterBtn active={status===''} onClick={() => setStatus('')} label={`Todos (${visibleItems.length})`} />
           <FilterBtn active={status==='published'} onClick={() => setStatus('published')} label={`Publicados (${counts.published})`} />
           <FilterBtn active={status==='paused'} onClick={() => setStatus('paused')} label={`Pausados (${counts.paused})`} />
           <FilterBtn active={status==='sold'} onClick={() => setStatus('sold')} label={`Vendidos (${counts.sold})`} />
@@ -265,14 +272,13 @@ export default function CatalogPage() {
               <Field label="Vendedor responsável">
                 <select value={editForm.seller} onChange={(e) => setEdit('seller', e.target.value)} className={inputCls}>
                   <option value="">Sem vendedor (atendimento geral)</option>
-                  {sellers.map((s) => <option key={String(s.id)} value={String(s.id)}>{sellerName(s)}</option>)}
+                  {sellers.map((s) => <option key={String(s.id)} value={String(s.id)}>{sellerLabel(s)}</option>)}
                 </select>
-                {sellerHint && <span className="font-label text-label-sm text-on-surface-variant">{sellerHint}</span>}
               </Field>
               <Field label="Campanha vinculada (opcional)">
                 <select value={editForm.campaign} onChange={(e) => setEdit('campaign', e.target.value)} className={inputCls}>
                   <option value="">Sem campanha</option>
-                  {campaigns.map((c) => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
+                  {visibleCampaigns.map((c) => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
                 </select>
               </Field>
               <div className="md:col-span-2"><Field label="Descrição"><textarea rows={3} value={editForm.description} onChange={(e) => setEdit('description', e.target.value)} className={inputCls} /></Field></div>
@@ -381,6 +387,9 @@ function ActionBtn({ onClick, label, muted, danger, disabled }: { onClick: () =>
   return <button type="button" disabled={disabled} onClick={onClick} className={`px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md disabled:opacity-50 ${cls}`}>{label}</button>;
 }
 function kindLabel(kind?: string) { return ({ car: 'Carro', moto: 'Moto', land: 'Terreno' } as Record<string,string>)[kind || ''] || kind || '-'; }
+function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
+  return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
+}
 
 const emptyEdit = {
   title: '', price: '', city: '', uf: '', status: 'published', seller: '', campaign: '', description: '',

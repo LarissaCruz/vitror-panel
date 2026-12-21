@@ -1,4 +1,6 @@
-export type PanelUser = { id: number; username?: string; email: string; name?: string };
+import type { PanelPermission } from './permissions';
+
+export type PanelUser = { id: number; username?: string; email: string; name?: string; permissions?: PanelPermission[] };
 
 const TOKEN_KEY = 'vitror_panel_token';
 const REFRESH_KEY = 'vitror_panel_refresh';

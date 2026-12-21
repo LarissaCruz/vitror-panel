@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
-import { campaignsApi, formatBRL, storesApi, statusLabel, statusTone } from '../lib/services';
-import type { Campaign, Store } from '../lib/types';
+import { campaignsApi, formatBRL, statusLabel, statusTone } from '../lib/services';
+import { relationId, useAccess } from '../lib/access';
+import type { Campaign } from '../lib/types';
 
 const empty = {
   name: '',
@@ -16,7 +17,7 @@ const empty = {
 };
 
 export default function NewCampaignPage() {
-  const [stores, setStores] = useState<Store[]>([]);
+  const { stores, isMine } = useAccess();
   const [items, setItems] = useState<Campaign[]>([]);
   const [form, setForm] = useState(empty);
   const [loading, setLoading] = useState(true);
@@ -32,8 +33,7 @@ export default function NewCampaignPage() {
   async function load() {
     try {
       setLoading(true);
-      const [s, c] = await Promise.all([storesApi.list(), campaignsApi.list()]);
-      setStores(s.data || []);
+      const c = await campaignsApi.list();
       setItems(c.data || []);
     } catch (e: any) {
       setError(e?.message || 'Falha ao carregar campanhas.');
@@ -43,6 +43,12 @@ export default function NewCampaignPage() {
   }
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (!form.store && stores[0]) setForm((f) => ({ ...f, store: String(stores[0].id) }));
+  }, [stores]);
+
+  const visibleItems = items.filter((c) => isMine(relationId(c.store)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -107,6 +113,12 @@ export default function NewCampaignPage() {
       <div className="xl:col-span-2 flex flex-col gap-gutter-lg">
         {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
         {notice && <div className="rounded-lg border border-success/20 bg-success-container px-4 py-3 text-on-success-container font-body text-body-sm">{notice}</div>}
+        {stores.length === 0 && (
+          <div className="rounded-lg border border-warning/20 bg-warning-container px-4 py-3 text-on-warning-container font-body text-body-sm flex items-center justify-between gap-gutter-md flex-wrap">
+            <span>Você precisa estar vinculado a uma loja para criar campanhas.</span>
+            <Link to="/vitrine-equipe" className="font-label text-label-md text-primary hover:underline">Ir para minha loja</Link>
+          </div>
+        )}
 
         <form className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md" onSubmit={submit}>
           <div className="flex items-center justify-between gap-gutter-md flex-wrap">
@@ -145,9 +157,9 @@ export default function NewCampaignPage() {
             <Field label="Data de término">
               <input type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} className={inputCls} />
             </Field>
-            <Field label="Loja (opcional)">
-              <select value={form.store} onChange={(e) => set('store', e.target.value)} className={inputCls}>
-                <option value="">Sem loja vinculada</option>
+            <Field label="Loja *">
+              <select required value={form.store} onChange={(e) => set('store', e.target.value)} className={inputCls}>
+                {stores.length === 0 && <option value="">Nenhuma loja vinculada</option>}
                 {stores.map((s) => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}
               </select>
             </Field>
@@ -175,19 +187,19 @@ export default function NewCampaignPage() {
 
           <div className="flex items-center gap-gutter-sm justify-end">
             <Link to="/" className="px-gutter-lg py-gutter-sm rounded-full border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-variant">Cancelar</Link>
-            <button type="submit" disabled={saving} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{saving ? 'Salvando...' : 'Salvar campanha'}</button>
+            <button type="submit" disabled={saving || stores.length === 0} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{saving ? 'Salvando...' : 'Salvar campanha'}</button>
           </div>
         </form>
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-md">
             <h2 className="font-title text-title-md text-on-surface">Campanhas cadastradas</h2>
-            <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{items.length} total</span>
+            <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{visibleItems.length} total</span>
           </div>
           {loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
-            : items.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">Nenhuma campanha cadastrada ainda.</p>
+            : visibleItems.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">Nenhuma campanha cadastrada ainda.</p>
             : <div className="divide-y divide-outline-variant">
-                {items.map((c) => (
+                {visibleItems.map((c) => (
                   <div key={String(c.id)} className="py-gutter-md flex items-center justify-between gap-gutter-md flex-wrap">
                     <div className="min-w-0">
                       <div className="flex items-center gap-gutter-sm flex-wrap">

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession } from './lib/auth';
+import { useAccess } from './lib/access';
+import type { PanelPermission } from './lib/permissions';
 
 const titles: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Dashboard de desempenho', subtitle: 'Resumo dos últimos 30 dias da sua loja.' },
@@ -9,19 +11,22 @@ const titles: Record<string, { title: string; subtitle: string }> = {
   '/anuncios/novo-terreno': { title: 'Cadastrar terreno', subtitle: 'Preencha os dados para publicar um novo terreno na Vitror.' },
   '/vitrine-equipe': { title: 'Vitrine e equipe', subtitle: 'Gerencie a identidade da sua loja e os vendedores com acesso ao portal.' },
   '/campanhas/nova': { title: 'Nova campanha de divulgação', subtitle: 'Configure uma campanha para destacar seus anúncios na Vitror.' },
+  '/equipe': { title: 'Equipe e permissões', subtitle: 'Cadastre funcionários e defina quais telas cada um pode acessar.' },
 };
 
-const nav = [
-  { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
-  { to: '/catalogo', label: 'Catálogo', icon: 'inventory_2' },
-  { to: '/anuncios/novo', label: 'Novo anúncio', icon: 'add_circle' },
-  { to: '/vitrine-equipe', label: 'Vitrine e equipe', icon: 'storefront' },
-  { to: '/campanhas/nova', label: 'Campanhas', icon: 'campaign' },
+const nav: Array<{ to: string; label: string; icon: string; permission: PanelPermission; end?: boolean }> = [
+  { to: '/', label: 'Dashboard', icon: 'dashboard', permission: 'dashboard', end: true },
+  { to: '/catalogo', label: 'Catálogo', icon: 'inventory_2', permission: 'catalog' },
+  { to: '/anuncios/novo', label: 'Novo anúncio', icon: 'add_circle', permission: 'listing:create' },
+  { to: '/vitrine-equipe', label: 'Vitrine e equipe', icon: 'storefront', permission: 'store' },
+  { to: '/campanhas/nova', label: 'Campanhas', icon: 'campaign', permission: 'campaigns' },
+  { to: '/equipe', label: 'Equipe', icon: 'group', permission: 'team' },
 ];
 
 export default function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { can } = useAccess();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const meta = titles[pathname] || { title: 'Painel Vitror', subtitle: 'Gestão da sua operação.' };
   const userRaw = localStorage.getItem('vitror_panel_user');
@@ -68,7 +73,7 @@ export default function Layout() {
           </div>
 
           <nav aria-label="Navegação do portal" className="flex flex-col gap-gutter-xs">
-            {nav.map((item) => (
+            {nav.filter((item) => can(item.permission)).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

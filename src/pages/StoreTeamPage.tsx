@@ -1,21 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, createSeller, type UploadedFile } from '../lib/api';
+import { api, createSeller, type Seller, type UploadedFile } from '../lib/api';
 import CityUfFields from '../components/CityUfFields';
 import { formatCity, parseCity } from '../lib/locations';
 import { storesApi } from '../lib/services';
-import { sellerName, useSellers } from '../lib/useSellers';
+import { storeSellerEntries, storeSellerIds, useAccess } from '../lib/access';
+import { getUser } from '../lib/auth';
 import type { Store } from '../lib/types';
 
 type Media = { id?: number; url?: string } | null;
 
 const empty = { name: '', category: 'vehicles' as 'vehicles' | 'land', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', verified: false, official: false };
 const emptySeller = { username: '', email: '', password: '' };
-
-function sellerIdsOf(store: Store): number[] {
-  const raw: any = store.sellers;
-  const list: any[] = Array.isArray(raw) ? raw : raw?.data ?? [];
-  return list.map((item) => Number(item?.id)).filter((id) => Number.isFinite(id));
-}
 
 function mediaUrl(url?: string) {
   if (!url) return undefined;
@@ -27,8 +22,8 @@ function releasePreview(url: string | null) {
 }
 
 export default function StoreTeamPage() {
-  const [stores, setStores] = useState<Store[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { stores, loading, reload, error: accessError, ownedStoreIds, isStoreOwner } = useAccess();
+  const me = getUser();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -41,28 +36,15 @@ export default function StoreTeamPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [sellerIds, setSellerIds] = useState<number[]>([]);
+  const [pendingSellers, setPendingSellers] = useState<Seller[]>([]);
   const [newSeller, setNewSeller] = useState(emptySeller);
   const [creatingSeller, setCreatingSeller] = useState(false);
   const [creatingSellerError, setCreatingSellerError] = useState<string | null>(null);
-  const { sellers, sellerHint, reload } = useSellers();
 
   const avatarInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
-
-  async function load(selectId?: number | string | null) {
-    try {
-      setLoading(true);
-      const res = await storesApi.list();
-      const list = res.data || [];
-      setStores(list);
-      const target = list.find((s) => String(s.id) === String(selectId ?? selectedId)) || list[0];
-      if (target) { setSelectedId(target.id); fill(target); }
-      else { setSelectedId(null); resetForm(); }
-    } catch (e: any) { setError(e?.message || 'Falha ao carregar lojas.'); }
-    finally { setLoading(false); }
-  }
 
   function resetForm() {
     releasePreview(avatarPreview); releasePreview(coverPreview);
@@ -71,6 +53,7 @@ export default function StoreTeamPage() {
     setAvatarFile(null); setCoverFile(null);
     setAvatarPreview(null); setCoverPreview(null);
     setSellerIds([]);
+    setPendingSellers([]);
   }
 
   function fill(s: Store) {
@@ -81,10 +64,15 @@ export default function StoreTeamPage() {
     setCover(s.cover || null);
     setAvatarFile(null); setCoverFile(null);
     setAvatarPreview(null); setCoverPreview(null);
-    setSellerIds(sellerIdsOf(s));
+    setSellerIds(storeSellerIds(s));
+    setPendingSellers([]);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const target = stores.find((s) => String(s.id) === String(selectedId)) || stores[0];
+    if (target) { setSelectedId(target.id); fill(target); }
+    else { setSelectedId(null); resetForm(); }
+  }, [stores]);
 
   function pickImage(kind: 'avatar' | 'cover', file: File | null) {
     if (!file) return;
@@ -125,7 +113,10 @@ export default function StoreTeamPage() {
       if (coverFile) { const up = await api.upload<UploadedFile[]>([coverFile]); coverId = up[0].id; }
 
       const { uf, ...storeFields } = form;
-      const payload: any = { ...storeFields, city: formatCity(form.city, uf), sellers: sellerIds };
+      // O próprio usuário logado sempre permanece vinculado à loja que edita,
+      // evitando que ele perca o acesso por engano.
+      const idsToSave = me && !sellerIds.includes(me.id) ? [...sellerIds, me.id] : sellerIds;
+      const payload: any = { ...storeFields, city: formatCity(form.city, uf), sellers: idsToSave };
       payload.avatar = avatarId ?? null;
       payload.cover = coverId ?? null;
       if (!payload.creci) delete payload.creci;
@@ -134,12 +125,12 @@ export default function StoreTeamPage() {
         const selectedStore = stores.find((s) => String(s.id) === String(selectedId));
         await storesApi.update(selectedStore?.documentId ?? selectedId, payload);
         setNotice('Loja atualizada com sucesso.');
-        await load(selectedId);
+        await reload();
       } else {
         const res = await storesApi.create(payload);
         setNotice('Loja cadastrada com sucesso.');
         setSelectedId(res.data.id);
-        await load(res.data.id);
+        await reload();
       }
     } catch (e: any) { setError(e?.message || 'Falha ao salvar loja.'); }
     finally { setSaving(false); }
@@ -149,7 +140,7 @@ export default function StoreTeamPage() {
     if (!selectedId) return;
     if (!confirm('Excluir esta loja?')) return;
     const selectedStore = stores.find((s) => String(s.id) === String(selectedId));
-    try { await storesApi.remove(selectedStore?.documentId ?? selectedId); setNotice('Loja excluída.'); setSelectedId(null); resetForm(); await load(null); }
+    try { await storesApi.remove(selectedStore?.documentId ?? selectedId); setNotice('Loja excluída.'); setSelectedId(null); resetForm(); await reload(); }
     catch (e: any) { setError(e?.message || 'Falha ao excluir loja.'); }
   }
 
@@ -162,8 +153,10 @@ export default function StoreTeamPage() {
         email: newSeller.email,
         password: newSeller.password,
       });
-      await reload();
-      if (created?.id) setSellerIds((ids) => ids.includes(Number(created.id)) ? ids : [...ids, Number(created.id)]);
+      if (created?.id) {
+        setPendingSellers((list) => list.some((s) => Number(s.id) === Number(created.id)) ? list : [...list, created]);
+        setSellerIds((ids) => ids.includes(Number(created.id)) ? ids : [...ids, Number(created.id)]);
+      }
       setNewSeller(emptySeller);
       setNotice('Vendedor cadastrado. Salve a loja para vincular o vendedor a vitrine.');
     } catch (e: any) {
@@ -173,17 +166,31 @@ export default function StoreTeamPage() {
 
   const avatarSrc = avatarPreview || mediaUrl(avatar?.url);
   const coverSrc = coverPreview || mediaUrl(cover?.url);
+  const selectedStore = stores.find((s) => String(s.id) === String(selectedId)) || null;
+  const isOwner = ownedStoreIds.length > 0;
+  const canManageTeam = selectedId ? isStoreOwner(selectedId) : isOwner;
+  const linkedMembers = selectedStore ? storeSellerEntries(selectedStore) : [];
+  const pendingIds = new Set(pendingSellers.map((s) => Number(s.id)));
+  const teamMembers = [
+    ...linkedMembers,
+    ...pendingSellers
+      .filter((s) => !linkedMembers.some((m) => m.id === Number(s.id)))
+      .map((s) => ({ id: Number(s.id), name: s.name, username: s.username, email: s.email })),
+  ];
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <div className="xl:col-span-2 flex flex-col gap-gutter-lg">
+        {accessError && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{accessError}</div>}
         {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
         {notice && <div className="rounded-lg border border-success/20 bg-success-container px-4 py-3 text-on-success-container font-body text-body-sm">{notice}</div>}
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-md flex-wrap">
             <h2 className="font-title text-title-md text-on-surface">Loja / Vitrine</h2>
-            <button type="button" onClick={() => { setSelectedId(null); resetForm(); }} className="px-gutter-md py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors">Nova loja</button>
+            {(isOwner || stores.length === 0) && (
+              <button type="button" onClick={() => { setSelectedId(null); resetForm(); }} className="px-gutter-md py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors">Nova loja</button>
+            )}
           </div>
 
           {loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando lojas...</p>
@@ -238,39 +245,51 @@ export default function StoreTeamPage() {
                 <textarea rows={4} value={form.description} onChange={e => set('description', e.target.value)} className={inputCls} placeholder="Conte a história da loja, o que ela vende, diferenciais, horário de atendimento..." />
               </Field>
             </div>
-            <label className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface"><input type="checkbox" checked={form.verified} onChange={e => set('verified', e.target.checked)} className="accent-primary" />Loja verificada</label>
-            <label className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface"><input type="checkbox" checked={form.official} onChange={e => set('official', e.target.checked)} className="accent-primary" />Loja oficial</label>
+            <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.verified} onChange={e => set('verified', e.target.checked)} className="accent-primary" />Loja verificada</label>
+            <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.official} onChange={e => set('official', e.target.checked)} className="accent-primary" />Loja oficial</label>
           </div>
 
           <div className="flex items-center gap-gutter-sm justify-between flex-wrap">
-            <div>{selectedId && <button type="button" onClick={remove} className="px-gutter-md py-gutter-sm rounded-full text-error font-label text-label-md hover:bg-error-container">Excluir loja</button>}</div>
+            <div>{selectedId && canManageTeam && <button type="button" onClick={remove} className="px-gutter-md py-gutter-sm rounded-full text-error font-label text-label-md hover:bg-error-container">Excluir loja</button>}</div>
             <button type="submit" disabled={saving} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{saving ? 'Salvando...' : selectedId ? 'Salvar alterações' : 'Cadastrar loja'}</button>
           </div>
         </form>
 
-        <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        {canManageTeam && <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
             <h2 className="font-title text-title-md text-on-surface">Equipe</h2>
             <span className="font-label text-label-sm text-on-surface-variant">{sellerIds.length} vendedor(es) vinculado(s)</span>
           </div>
-          <p className="font-body text-body-sm text-on-surface-variant">Selecione os usuários que atuam nesta loja ou cadastre um novo vendedor abaixo. O vínculo é salvo junto com a loja.</p>
-          {sellerHint && <p className="font-label text-label-sm text-on-surface-variant">{sellerHint}</p>}
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Funcionários vinculados a esta loja. Ao entrar no painel, cada um acessa somente os dados das lojas às quais está vinculado.
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-            {sellers.length === 0 && <p className="font-body text-body-sm text-on-surface-variant">Nenhum vendedor disponível.</p>}
-            {sellers.map((s) => {
-              const id = Number(s.id);
+            {teamMembers.length === 0 && (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Nenhum funcionário vinculado a esta loja ainda. Cadastre um novo vendedor abaixo e salve a loja para vinculá-lo.
+              </p>
+            )}
+            {teamMembers.map((member) => {
+              const id = Number(member.id);
               const checked = sellerIds.includes(id);
               return (
-                <label key={String(s.id)} className={`flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-lg border cursor-pointer transition-colors ${checked ? 'border-primary bg-primary-container/30' : 'border-outline-variant bg-background hover:bg-surface-variant'}`}>
+                <label key={String(member.id)} className={`flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-lg border cursor-pointer transition-colors ${checked ? 'border-primary bg-primary-container/30' : 'border-outline-variant bg-background hover:bg-surface-variant'}`}>
                   <input type="checkbox" checked={checked} onChange={() => toggleSeller(id)} className="accent-primary" />
-                  <span className="flex flex-col">
-                    <span className="font-label text-label-md text-on-surface">{sellerName(s)}</span>
-                    <span className="font-label text-label-sm text-on-surface-variant">{s.email}</span>
+                  <span className="flex flex-col min-w-0">
+                    <span className="flex items-center gap-gutter-xs flex-wrap">
+                      <span className="font-label text-label-md text-on-surface truncate">{memberName(member)}</span>
+                      {pendingIds.has(id) && <span className="px-1.5 py-0.5 rounded-full bg-accent-container text-on-accent-container font-label text-label-sm">Novo</span>}
+                    </span>
+                    <span className="font-label text-label-sm text-on-surface-variant truncate">{member.email || `Usuário #${id}`}</span>
                   </span>
                 </label>
               );
             })}
+          </div>
+
+          <div className="rounded-lg bg-surface-variant px-4 py-3 font-body text-label-sm text-on-surface-variant">
+            Funcionários vinculados entram no painel e acessam somente os dados desta loja. As telas liberadas para cada um são definidas na guia <strong className="text-on-surface">Equipe</strong>.
           </div>
 
           <form onSubmit={addSeller} className="border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-md">
@@ -285,7 +304,7 @@ export default function StoreTeamPage() {
               <button type="submit" disabled={creatingSeller} className="px-gutter-lg py-gutter-sm rounded-full border border-primary text-primary font-label text-label-md hover:bg-primary-container disabled:opacity-60">{creatingSeller ? 'Cadastrando...' : 'Cadastrar vendedor'}</button>
             </div>
           </form>
-        </section>
+        </section>}
       </div>
 
       <aside className="flex flex-col gap-gutter-md">
@@ -343,6 +362,10 @@ function ImageField({ label, hint, src, fallback, round = false, inputRef, onPic
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onPick(e.target.files?.[0] || null); e.target.value = ''; }} />
     </div>
   );
+}
+
+function memberName(member: { id: number; name?: string; username?: string; email?: string }) {
+  return member.name || member.username || member.email || `Usuário #${member.id}`;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

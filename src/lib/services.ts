@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { Campaign, Listing, Store } from './types';
+import type { Campaign, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 export const storesApi = {
   list: () => api.get<StrapiList<Store>>('/api/stores?populate=*&sort=createdAt:desc'),
@@ -32,6 +32,26 @@ export const campaignsApi = {
   create: (data: Partial<Campaign>) => api.post<StrapiOne<Campaign>>('/api/campaigns', { data }),
   update: (id: string | number, data: Partial<Campaign>) => api.put<StrapiOne<Campaign>>('/api/campaigns/' + id, { data }),
   remove: (id: string | number) => api.del<StrapiOne<Campaign>>('/api/campaigns/' + id),
+};
+
+export const accessApi = {
+  me: () => api.get<StrapiOne<MeAccess>>('/api/employee-profiles/me'),
+};
+
+export const teamApi = {
+  list: () => api.get<TeamList>('/api/employee-profiles?pagination[pageSize]=200'),
+  lookup: async (email: string): Promise<TeamCandidate> => {
+    const res = await api.get<TeamList>('/api/employee-profiles?lookupEmail=' + encodeURIComponent(email));
+    const found = res.meta?.lookup;
+    if (!found) throw new Error('Nenhum usuário cadastrado com este e-mail.');
+    return found;
+  },
+  create: (data: { user: number; store: number; permissions: string[]; active?: boolean }) =>
+    api.post<StrapiOne<TeamMember>>('/api/employee-profiles', { data }),
+  update: (id: string | number, data: { permissions?: string[]; active?: boolean }) =>
+    api.put<StrapiOne<TeamMember>>('/api/employee-profiles/' + id, { data }),
+  remove: (id: string | number) =>
+    api.del<StrapiOne<{ documentId: string; deleted: boolean }>>('/api/employee-profiles/' + id),
 };
 
 export function formatBRL(value?: number | string | null) {

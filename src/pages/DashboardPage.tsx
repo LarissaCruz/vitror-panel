@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
+import { relationId, useAccess } from '../lib/access';
 import type { Campaign, Listing, Media } from '../lib/types';
 
 export default function DashboardPage() {
@@ -9,6 +10,7 @@ export default function DashboardPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { memberIds, isMine } = useAccess();
 
   useEffect(() => {
     (async () => {
@@ -21,17 +23,24 @@ export default function DashboardPage() {
     })();
   }, []);
 
-  const activeListings = listings.filter(l => l.status === 'published');
-  const activeCampaigns = campaigns.filter(c => c.status === 'active');
-  const featuredCampaign = activeCampaigns[0] || campaigns[0];
+  const visibleListings = listings.filter((l) => {
+    const storeId = relationId(l.store);
+    if (storeId) return isMine(storeId);
+    return l.seller?.id !== undefined && memberIds.includes(Number(l.seller.id));
+  });
+  const visibleCampaigns = campaigns.filter((c) => isMine(relationId(c.store)));
 
-  const views = listings.reduce((sum, l) => sum + metric(l, ['views', 'viewsCount', 'visualizations', 'viewCount']), 0);
-  const clicks = listings.reduce((sum, l) => sum + metric(l, ['clicks', 'clicksCount', 'whatsappClicks']), 0);
-  const favorites = listings.reduce((sum, l) => sum + metric(l, ['favorites', 'favoritesCount', 'savedCount']), 0);
+  const activeListings = visibleListings.filter(l => l.status === 'published');
+  const activeCampaigns = visibleCampaigns.filter(c => c.status === 'active');
+  const featuredCampaign = activeCampaigns[0] || visibleCampaigns[0];
+
+  const views = visibleListings.reduce((sum, l) => sum + metric(l, ['views', 'viewsCount', 'visualizations', 'viewCount']), 0);
+  const clicks = visibleListings.reduce((sum, l) => sum + metric(l, ['clicks', 'clicksCount', 'whatsappClicks']), 0);
+  const favorites = visibleListings.reduce((sum, l) => sum + metric(l, ['favorites', 'favoritesCount', 'savedCount']), 0);
   const clickRate = views > 0 ? (clicks / views) * 100 : 0;
 
   const publishedThisMonth = activeListings.filter(l => isLast30Days(l.createdAt)).length;
-  const topListings = [...listings]
+  const topListings = [...visibleListings]
     .sort((a, b) => metric(b, ['views', 'viewsCount', 'visualizations', 'viewCount']) - metric(a, ['views', 'viewsCount', 'visualizations', 'viewCount']))
     .slice(0, 3);
 
@@ -43,7 +52,7 @@ export default function DashboardPage() {
         <Card
           icon="directions_car" iconWrap="bg-primary-container text-primary" label="Anúncios ativos"
           value={String(activeListings.length)}
-          badge={publishedThisMonth ? `+${publishedThisMonth} publicados este mês` : `${listings.length} no catálogo`}
+          badge={publishedThisMonth ? `+${publishedThisMonth} publicados este mês` : `${visibleListings.length} no catálogo`}
           badgeTone="bg-success-container text-on-success-container"
         />
         <Card
@@ -61,7 +70,7 @@ export default function DashboardPage() {
         <Card
           icon="favorite" iconWrap="bg-accent-container text-on-accent-container" label="Favoritos salvos"
           value={formatNumber(favorites)}
-          note={favorites ? `Em ${listings.filter(l => metric(l, ['favorites', 'favoritesCount', 'savedCount']) > 0).length} veículos` : 'Sem métricas no backend'}
+          note={favorites ? `Em ${visibleListings.filter(l => metric(l, ['favorites', 'favoritesCount', 'savedCount']) > 0).length} veículos` : 'Sem métricas no backend'}
         />
       </section>
 
@@ -142,9 +151,9 @@ export default function DashboardPage() {
         </div>
 
         {loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
-          : campaigns.length === 0 ? <Empty text="Nenhuma campanha cadastrada." actionLabel="Criar campanha" to="/campanhas/nova" />
+          : visibleCampaigns.length === 0 ? <Empty text="Nenhuma campanha cadastrada." actionLabel="Criar campanha" to="/campanhas/nova" />
           : <div className="divide-y divide-outline-variant">
-              {campaigns.map((c) => {
+              {visibleCampaigns.map((c) => {
                 const image = mediaUrl(c.banner);
                 const clicksCount = metric(c, ['clicks', 'clicksCount']);
                 return (

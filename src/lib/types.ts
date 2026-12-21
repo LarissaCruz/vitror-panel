@@ -1,3 +1,5 @@
+import type { PanelPermission } from './permissions';
+
 export type ID = number | string;
 
 export type Media = { id?: number; url?: string; formats?: any; alternativeText?: string | null } | null;
@@ -23,6 +25,7 @@ export type Store = {
   avatar?: Media;
   cover?: Media;
   sellers?: Array<{ id: ID; name?: string; username?: string; email?: string }> | { data?: Array<{ id: ID; name?: string; username?: string; email?: string }> } | null;
+  owner?: { id: ID; username?: string; email?: string } | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -74,6 +77,36 @@ export type Listing = {
   campaign?: { id: ID; name?: string } | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type TeamMember = {
+  id: ID;
+  documentId?: string;
+  permissions?: PanelPermission[];
+  active?: boolean;
+  user?: { id: ID; username?: string; email?: string; name?: string } | null;
+  store?: { id: ID; documentId?: string; name?: string } | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type MeAccess = {
+  permissions: PanelPermission[];
+  ownedStoreIds: number[];
+  storeIds: number[];
+};
+
+export type TeamCandidate = {
+  id: number;
+  username?: string;
+  email?: string;
+  storeId?: number;
+  storeName?: string;
+};
+
+export type TeamList = {
+  data: TeamMember[];
+  meta?: { candidates?: TeamCandidate[]; lookup?: TeamCandidate };
 };
 
 export type Campaign = {

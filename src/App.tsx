@@ -9,6 +9,9 @@ import NewLandPage from './pages/NewLandPage';
 import StoreTeamPage from './pages/StoreTeamPage';
 import NewCampaignPage from './pages/NewCampaignPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TeamPage from './pages/TeamPage';
+import RequirePermission from './components/RequirePermission';
+import { AccessProvider } from './lib/access';
 import { getToken } from './lib/auth';
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -25,13 +28,14 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/privacidade" element={<PrivacyPolicyPage />} />
-        <Route element={<RequireAuth><Layout /></RequireAuth>}>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/catalogo" element={<CatalogPage />} />
-          <Route path="/anuncios/novo" element={<NewListingPage />} />
-          <Route path="/anuncios/novo-terreno" element={<NewLandPage />} />
-          <Route path="/vitrine-equipe" element={<StoreTeamPage />} />
-          <Route path="/campanhas/nova" element={<NewCampaignPage />} />
+        <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>
+          <Route path="/" element={<RequirePermission permission="dashboard"><DashboardPage /></RequirePermission>} />
+          <Route path="/catalogo" element={<RequirePermission permission="catalog"><CatalogPage /></RequirePermission>} />
+          <Route path="/anuncios/novo" element={<RequirePermission permission="listing:create"><NewListingPage /></RequirePermission>} />
+          <Route path="/anuncios/novo-terreno" element={<RequirePermission permission="listing:create"><NewLandPage /></RequirePermission>} />
+          <Route path="/vitrine-equipe" element={<RequirePermission permission="store"><StoreTeamPage /></RequirePermission>} />
+          <Route path="/campanhas/nova" element={<RequirePermission permission="campaigns"><NewCampaignPage /></RequirePermission>} />
+          <Route path="/equipe" element={<RequirePermission permission="team"><TeamPage /></RequirePermission>} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

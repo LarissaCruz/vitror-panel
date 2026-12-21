@@ -5,12 +5,12 @@ import CityUfFields from '../components/CityUfFields';
 import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, listingsApi } from '../lib/services';
-import { sellerName, useSellers } from '../lib/useSellers';
+import { relationId, useAccess } from '../lib/access';
 import type { Campaign } from '../lib/types';
 
 export default function NewLandPage() {
   const nav = useNavigate();
-  const { sellers, sellerHint } = useSellers();
+  const { stores, sellers, loading: accessLoading } = useAccess();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(false);
@@ -19,7 +19,7 @@ export default function NewLandPage() {
     title: '', price: '', city: 'Eunápolis', uf: 'BA', status: 'published' as 'published'|'paused'|'sold',
     areaM2: '', frontageM: '', depthM: '', zoning: 'Residencial', topography: 'Plano',
     hasWater: false, hasEnergy: false, hasSewage: false, hasStreetAccess: false,
-    description: '', seller: '', campaign: '',
+    description: '', seller: '', campaign: '', store: '',
   });
   const set = (k: string, v: string | boolean) => setForm(f => ({ ...f, [k]: v }));
 
@@ -28,6 +28,12 @@ export default function NewLandPage() {
       .then((res) => setCampaigns(res.data || []))
       .catch(() => setCampaigns([]));
   }, []);
+
+  useEffect(() => {
+    if (!form.store && stores[0]) setForm(f => ({ ...f, store: String(stores[0].id) }));
+  }, [stores]);
+
+  const storeCampaigns = campaigns.filter((c) => relationId(c.store) === form.store);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(null); setLoading(true);
@@ -44,6 +50,7 @@ export default function NewLandPage() {
         city: formatCity(form.city, form.uf),
         status: form.status,
         description: form.description || undefined,
+        store: form.store ? Number(form.store) : undefined,
         seller: form.seller ? Number(form.seller) : undefined,
         campaign: form.campaign ? Number(form.campaign) : undefined,
         photos: photoIds,
@@ -65,6 +72,12 @@ export default function NewLandPage() {
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <form className="xl:col-span-2 flex flex-col gap-gutter-lg" onSubmit={submit}>
         {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
+        {!accessLoading && stores.length === 0 && (
+          <div className="rounded-lg border border-warning/20 bg-warning-container px-4 py-3 text-on-warning-container font-body text-body-sm flex items-center justify-between gap-gutter-md flex-wrap">
+            <span>Você precisa estar vinculado a uma loja para cadastrar terrenos.</span>
+            <Link to="/vitrine-equipe" className="font-label text-label-md text-primary hover:underline">Ir para minha loja</Link>
+          </div>
+        )}
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Tipo de anúncio</h2>
@@ -99,17 +112,22 @@ export default function NewLandPage() {
               </select>
             </Field>
             <CityUfFields city={form.city} uf={form.uf} onChange={({ city, uf }) => setForm((f) => ({ ...f, city, uf }))} />
+            <Field label="Loja *">
+              <select required value={form.store} onChange={e=>set('store',e.target.value)} className={inputCls}>
+                {stores.length === 0 && <option value="">Nenhuma loja vinculada</option>}
+                {stores.map(s => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}
+              </select>
+            </Field>
             <Field label="Vendedor responsável">
               <select value={form.seller} onChange={e=>set('seller',e.target.value)} className={inputCls}>
                 <option value="">Sem vendedor (atendimento geral da loja)</option>
-                {sellers.map(s => <option key={String(s.id)} value={String(s.id)}>{sellerName(s)}</option>)}
+                {sellers.map(s => <option key={String(s.id)} value={String(s.id)}>{sellerLabel(s)}</option>)}
               </select>
-              {sellerHint && <span className="font-label text-label-sm text-on-surface-variant">{sellerHint}</span>}
             </Field>
             <Field label="Campanha (opcional)">
               <select value={form.campaign} onChange={e=>set('campaign',e.target.value)} className={inputCls}>
                 <option value="">Sem campanha vinculada</option>
-                {campaigns.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
+                {storeCampaigns.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
               </select>
             </Field>
             <Field label="Status">
@@ -136,7 +154,7 @@ export default function NewLandPage() {
 
         <div className="flex items-center gap-gutter-sm justify-end">
           <Link to="/catalogo" className="px-gutter-lg py-gutter-sm rounded-full border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-variant">Cancelar</Link>
-          <button type="submit" disabled={loading} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{loading ? 'Salvando...' : 'Salvar terreno'}</button>
+          <button type="submit" disabled={loading || stores.length === 0} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{loading ? 'Salvando...' : 'Salvar terreno'}</button>
         </div>
       </form>
 
@@ -165,6 +183,9 @@ export default function NewLandPage() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-on-surface">{label}</span>{children}</label>;
+}
+function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
+  return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
 }
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return <label className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md cursor-pointer border ${checked ? 'bg-primary-container text-on-primary-container border-primary/30' : 'bg-background text-on-surface-variant border-outline-variant'}`}>

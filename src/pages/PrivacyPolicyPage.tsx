@@ -6,6 +6,7 @@ const PACKAGE_ID = 'br.com.vitror.app';
 const APP_VERSION = '1.0.0';
 const SITE_URL = 'https://vitror.com.br';
 const CONTACT_EMAIL = 'contato@vitror.com.br';
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 type SafetyTag = 'Coletado' | 'Compartilhado' | 'Opcional' | 'Vinculado à identidade';
 
@@ -375,7 +376,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <footer className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm border-t border-outline-variant pt-gutter-lg pb-gutter-md">
-          <p className="font-body text-label-sm text-on-surface-variant">© {new Date().getFullYear()} Vitror. Todos os direitos reservados.</p>
+          <p className="font-body text-label-sm text-on-surface-variant">© {COPYRIGHT_YEAR} Vitror. Todos os direitos reservados.</p>
           <div className="flex items-center gap-gutter-md">
             <a href="#app-site" className="font-label text-label-sm text-on-surface-variant hover:text-primary">App e site</a>
             <a href="#exclusao" className="font-label text-label-sm text-on-surface-variant hover:text-primary">Exclusão de conta</a>
