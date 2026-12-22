@@ -24,7 +24,8 @@ export default function NewListingPage() {
   });
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
   const { brands, models, brandsLoading, modelsLoading, brandsError, modelsError } = useVehicleOptions(form.kind, form.brand, form.model);
-  const aiInput = useRef<HTMLInputElement>(null);
+  const aiCameraInput = useRef<HTMLInputElement>(null);
+  const aiGalleryInput = useRef<HTMLInputElement>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiSuggestion, setAiSuggestion] = useState<AiVehicleSuggestion | null>(null);
@@ -149,13 +150,18 @@ export default function NewListingPage() {
           </div>
 
           <div className="flex items-center gap-gutter-sm flex-wrap">
-            <button type="button" onClick={() => aiInput.current?.click()} disabled={aiBusy} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-primary-container text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-60">
+            <button type="button" onClick={() => aiCameraInput.current?.click()} disabled={aiBusy} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-primary-container text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-60">
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
-              {aiBusy ? 'Analisando foto...' : 'Escolher foto do veículo'}
+              {aiBusy ? 'Analisando foto...' : 'Tirar foto'}
+            </button>
+            <button type="button" onClick={() => aiGalleryInput.current?.click()} disabled={aiBusy} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-variant transition-colors disabled:opacity-60">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">photo_library</span>
+              Escolher da galeria
             </button>
             <span className="font-label text-label-sm text-on-surface-variant">JPG, PNG ou WEBP · a foto é usada só na análise e não é salva no anúncio.</span>
           </div>
-          <input ref={aiInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void analyzePhoto(e.target.files?.[0] || null); e.target.value = ''; }} />
+          <input ref={aiCameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void analyzePhoto(e.target.files?.[0] || null); e.target.value = ''; }} />
+          <input ref={aiGalleryInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void analyzePhoto(e.target.files?.[0] || null); e.target.value = ''; }} />
 
           {aiError && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{aiError}</div>}
 
