@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { Campaign, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, Campaign, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 export const storesApi = {
   list: () => api.get<StrapiList<Store>>('/api/stores?populate=*&sort=createdAt:desc'),
@@ -21,6 +21,7 @@ export const listingsApi = {
     return api.get<StrapiList<Listing>>('/api/listings?' + p.toString());
   },
   get: (id: string | number) => api.get<StrapiOne<Listing>>('/api/listings/' + id + '?populate=*'),
+  analyzePhoto: (image: string) => api.post<StrapiOne<AiVehicleSuggestion>>('/api/listings/analyze-photo', { image }),
   create: (data: Partial<Listing>) => api.post<StrapiOne<Listing>>('/api/listings', { data }),
   update: (id: string | number, data: Partial<Listing>) => api.put<StrapiOne<Listing>>('/api/listings/' + id, { data }),
   remove: (id: string | number) => api.del<StrapiOne<Listing>>('/api/listings/' + id),

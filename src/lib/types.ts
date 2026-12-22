@@ -98,6 +98,14 @@ export type MeAccess = {
   storeIds: number[];
 };
 
+export type AiVehicleSuggestion = {
+  brand: string;
+  model: string;
+  title: string;
+  bodyType: string;
+  confidence: string;
+};
+
 export type TeamCandidate = {
   id: number;
   username?: string;

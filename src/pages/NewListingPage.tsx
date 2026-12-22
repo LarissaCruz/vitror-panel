@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PhotoUpload, { type Photo } from '../components/PhotoUpload';
 import CityListField from '../components/CityListField';
@@ -7,7 +7,8 @@ import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, listingsApi } from '../lib/services';
 import { relationId, useAccess } from '../lib/access';
 import { useVehicleOptions } from '../lib/useVehicleOptions';
-import type { Campaign } from '../lib/types';
+import { fileToCompressedDataUrl } from '../lib/image';
+import type { AiVehicleSuggestion, Campaign } from '../lib/types';
 
 export default function NewListingPage() {
   const nav = useNavigate();
@@ -23,6 +24,47 @@ export default function NewListingPage() {
   });
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
   const { brands, models, brandsLoading, modelsLoading, brandsError, modelsError } = useVehicleOptions(form.kind, form.brand, form.model);
+  const aiInput = useRef<HTMLInputElement>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<AiVehicleSuggestion | null>(null);
+
+  async function analyzePhoto(file: File | null) {
+    if (!file) return;
+    setAiBusy(true);
+    setAiError(null);
+    setAiSuggestion(null);
+    try {
+      const image = await fileToCompressedDataUrl(file);
+      const res = await listingsApi.analyzePhoto(image);
+      setAiSuggestion(res.data);
+    } catch (e: any) {
+      setAiError(e?.message || 'Não foi possível analisar a foto.');
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function applyAiSuggestion() {
+    const suggestion = aiSuggestion;
+    if (!suggestion) return;
+    setForm((f) => {
+      let bodyType = f.bodyType;
+      if (f.kind === 'moto') {
+        if (suggestion.bodyType === 'Moto') bodyType = 'Moto';
+      } else if (['Hatch', 'Sedan', 'SUV', 'Picape', 'Van'].includes(suggestion.bodyType)) {
+        bodyType = suggestion.bodyType;
+      }
+      return {
+        ...f,
+        brand: suggestion.brand || f.brand,
+        model: suggestion.model || f.model,
+        title: suggestion.title || f.title,
+        bodyType,
+      };
+    });
+    setAiSuggestion(null);
+  }
 
   useEffect(() => {
     campaignsApi.list()
@@ -92,6 +134,51 @@ export default function NewListingPage() {
               <div><p className="font-label text-label-lg">Terreno ou lote</p><p className="font-label text-label-sm text-on-surface-variant">Residencial, comercial ou rural</p></div>
             </Link>
           </div>
+        </section>
+
+        <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div className="flex items-start justify-between gap-gutter-md flex-wrap">
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-title text-title-md text-on-surface flex items-center gap-gutter-sm">
+                <span className="material-symbols-outlined text-primary" aria-hidden="true">auto_awesome</span>
+                Preencher com foto (opcional)
+              </h2>
+              <p className="font-body text-body-sm text-on-surface-variant">Tire ou envie uma foto do veículo. A IA sugere marca, modelo e título, e você confirma antes de aplicar.</p>
+            </div>
+            <span className="px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">IA · opcional</span>
+          </div>
+
+          <div className="flex items-center gap-gutter-sm flex-wrap">
+            <button type="button" onClick={() => aiInput.current?.click()} disabled={aiBusy} className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-primary-container text-primary font-label text-label-md hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-60">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">photo_camera</span>
+              {aiBusy ? 'Analisando foto...' : 'Escolher foto do veículo'}
+            </button>
+            <span className="font-label text-label-sm text-on-surface-variant">JPG, PNG ou WEBP · a foto é usada só na análise e não é salva no anúncio.</span>
+          </div>
+          <input ref={aiInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void analyzePhoto(e.target.files?.[0] || null); e.target.value = ''; }} />
+
+          {aiError && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{aiError}</div>}
+
+          {aiSuggestion && (
+            <div className="rounded-lg border border-primary/20 bg-primary-container/30 p-gutter-md flex flex-col gap-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
+                <span className="font-label text-label-lg text-on-surface">Sugestão da IA</span>
+                <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${aiSuggestion.confidence === 'alta' ? 'bg-success-container text-on-success-container' : aiSuggestion.confidence === 'media' ? 'bg-warning-container text-on-warning-container' : 'bg-surface-variant text-on-surface-variant'}`}>
+                  Confiança {aiSuggestion.confidence || 'baixa'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+                <Suggestion label="Marca" value={aiSuggestion.brand} />
+                <Suggestion label="Modelo" value={aiSuggestion.model} />
+                <Suggestion label="Título" value={aiSuggestion.title} />
+                <Suggestion label="Carroceria" value={aiSuggestion.bodyType} />
+              </div>
+              <div className="flex items-center gap-gutter-sm justify-end flex-wrap">
+                <button type="button" onClick={() => setAiSuggestion(null)} className="px-gutter-md py-gutter-xs rounded-full border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-variant">Descartar</button>
+                <button type="button" onClick={applyAiSuggestion} className="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95">Aplicar sugestão</button>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
@@ -206,6 +293,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
   return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
+}
+function Suggestion({ label, value }: { label: string; value?: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="font-label text-label-sm text-on-surface-variant">{label}</span>
+      <span className="font-label text-label-md text-on-surface">{value || '—'}</span>
+    </div>
+  );
 }
 function TypeBtn({ active, icon, title, desc, onClick }: { active: boolean; icon: string; title: string; desc: string; onClick: () => void }) {
   return <button type="button" onClick={onClick} aria-pressed={active} className={`flex items-center gap-gutter-md p-gutter-md rounded-lg text-left transition-colors ${active ? 'bg-primary-container border-2 border-primary text-on-primary-container' : 'bg-background border border-outline-variant text-on-surface hover:bg-surface-variant'}`}>
