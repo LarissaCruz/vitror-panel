@@ -98,6 +98,23 @@ export type MeAccess = {
   storeIds: number[];
 };
 
+export type InstagramAccount = { id: string; username: string };
+
+export type InstagramStatus = {
+  connected: boolean;
+  igUserId?: string;
+  igUsername?: string;
+  accounts?: InstagramAccount[];
+  expiresAt?: string | null;
+};
+
+export type InstagramCallbackResult = {
+  connected: boolean;
+  igUserId: string;
+  igUsername: string;
+  accounts: InstagramAccount[];
+};
+
 export type AiVehicleSuggestion = {
   brand: string;
   model: string;

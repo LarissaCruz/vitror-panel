@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { api, createSeller, type Seller, type UploadedFile } from '../lib/api';
 import CityUfFields from '../components/CityUfFields';
 import { formatCity, parseCity } from '../lib/locations';
-import { storesApi } from '../lib/services';
+import { instagramApi, storesApi } from '../lib/services';
 import { storeSellerEntries, storeSellerIds, useAccess } from '../lib/access';
 import { getUser } from '../lib/auth';
-import type { Store } from '../lib/types';
+import type { InstagramStatus, Store } from '../lib/types';
 
 type Media = { id?: number; url?: string } | null;
 
@@ -40,6 +40,11 @@ export default function StoreTeamPage() {
   const [newSeller, setNewSeller] = useState(emptySeller);
   const [creatingSeller, setCreatingSeller] = useState(false);
   const [creatingSellerError, setCreatingSellerError] = useState<string | null>(null);
+  const [instagram, setInstagram] = useState<InstagramStatus | null>(null);
+  const [instagramBusy, setInstagramBusy] = useState(false);
+  const [instagramError, setInstagramError] = useState<string | null>(null);
+  const isOwner = ownedStoreIds.length > 0;
+  const canManageTeam = selectedId ? isStoreOwner(selectedId) : isOwner;
 
   const avatarInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -73,6 +78,44 @@ export default function StoreTeamPage() {
     if (target) { setSelectedId(target.id); fill(target); }
     else { setSelectedId(null); resetForm(); }
   }, [stores]);
+
+  useEffect(() => {
+    if (!selectedId || !canManageTeam) { setInstagram(null); return; }
+    let alive = true;
+    setInstagramError(null);
+    instagramApi.status(selectedId)
+      .then((res) => { if (alive) setInstagram(res.data); })
+      .catch(() => { if (alive) setInstagram(null); });
+    return () => { alive = false; };
+  }, [selectedId, canManageTeam]);
+
+  async function connectInstagram() {
+    if (!selectedId) return;
+    setInstagramBusy(true);
+    setInstagramError(null);
+    try {
+      const res = await instagramApi.connectUrl(selectedId);
+      window.location.href = res.data.url;
+    } catch (e: any) {
+      setInstagramError(e?.message || 'Não foi possível iniciar a conexão com o Instagram.');
+      setInstagramBusy(false);
+    }
+  }
+
+  async function disconnectInstagram() {
+    if (!selectedId) return;
+    if (!confirm('Desconectar o Instagram desta loja?')) return;
+    setInstagramBusy(true);
+    setInstagramError(null);
+    try {
+      await instagramApi.disconnect(selectedId);
+      setInstagram({ connected: false, accounts: [] });
+    } catch (e: any) {
+      setInstagramError(e?.message || 'Não foi possível desconectar o Instagram.');
+    } finally {
+      setInstagramBusy(false);
+    }
+  }
 
   function pickImage(kind: 'avatar' | 'cover', file: File | null) {
     if (!file) return;
@@ -167,8 +210,6 @@ export default function StoreTeamPage() {
   const avatarSrc = avatarPreview || mediaUrl(avatar?.url);
   const coverSrc = coverPreview || mediaUrl(cover?.url);
   const selectedStore = stores.find((s) => String(s.id) === String(selectedId)) || null;
-  const isOwner = ownedStoreIds.length > 0;
-  const canManageTeam = selectedId ? isStoreOwner(selectedId) : isOwner;
   const linkedMembers = selectedStore ? storeSellerEntries(selectedStore) : [];
   const pendingIds = new Set(pendingSellers.map((s) => Number(s.id)));
   const teamMembers = [
@@ -254,6 +295,58 @@ export default function StoreTeamPage() {
             <button type="submit" disabled={saving} className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-60">{saving ? 'Salvando...' : selectedId ? 'Salvar alterações' : 'Cadastrar loja'}</button>
           </div>
         </form>
+
+        {selectedId && canManageTeam && (
+          <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-sm flex-wrap">
+              <h2 className="font-title text-title-md text-on-surface flex items-center gap-gutter-sm">
+                <span className="material-symbols-outlined text-primary" aria-hidden="true">photo_camera</span>
+                Instagram
+              </h2>
+              <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${instagram?.connected ? 'bg-success-container text-on-success-container' : 'bg-surface-variant text-on-surface-variant'}`}>
+                {instagram?.connected ? 'Conectado' : 'Não conectado'}
+              </span>
+            </div>
+
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Conecte a conta profissional da loja para importar publicações e criar anúncios. A conexão é opcional e pode ser removida a qualquer momento.
+            </p>
+
+            {instagramError && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{instagramError}</div>}
+
+            {instagram?.connected ? (
+              <>
+                <div className="rounded-lg bg-surface-variant px-gutter-md py-gutter-sm flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-on-surface-variant">Conta principal</span>
+                  <span className="font-label text-label-lg text-on-surface">@{instagram.igUsername || instagram.igUserId}</span>
+                  {instagram.accounts && instagram.accounts.length > 1 && (
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      Também compartilhadas: {instagram.accounts.slice(1).map((account) => `@${account.username || account.id}`).join(', ')}
+                    </span>
+                  )}
+                  {instagram.expiresAt && (
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      Token válido até {new Date(instagram.expiresAt).toLocaleDateString('pt-BR')}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-gutter-sm justify-end flex-wrap">
+                  <button type="button" onClick={disconnectInstagram} disabled={instagramBusy} className="px-gutter-md py-gutter-sm rounded-full text-error font-label text-label-md hover:bg-error-container disabled:opacity-60">
+                    Desconectar
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-gutter-sm flex-wrap">
+                <button type="button" onClick={connectInstagram} disabled={instagramBusy} className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity disabled:opacity-60">
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">link</span>
+                  {instagramBusy ? 'Abrindo…' : 'Conectar Instagram'}
+                </button>
+                <span className="font-label text-label-sm text-on-surface-variant">Requer conta profissional (Business ou Creator).</span>
+              </div>
+            )}
+          </section>
+        )}
 
         {canManageTeam && <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-sm flex-wrap">

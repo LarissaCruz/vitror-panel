@@ -10,6 +10,7 @@ import StoreTeamPage from './pages/StoreTeamPage';
 import NewCampaignPage from './pages/NewCampaignPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TeamPage from './pages/TeamPage';
+import InstagramCallbackPage from './pages/InstagramCallbackPage';
 import RequirePermission from './components/RequirePermission';
 import { AccessProvider } from './lib/access';
 import { getToken } from './lib/auth';
@@ -28,6 +29,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+        <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
         <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>
           <Route path="/" element={<RequirePermission permission="dashboard"><DashboardPage /></RequirePermission>} />
           <Route path="/catalogo" element={<RequirePermission permission="catalog"><CatalogPage /></RequirePermission>} />

@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { AiVehicleSuggestion, Campaign, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, Campaign, InstagramCallbackResult, InstagramStatus, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 export const storesApi = {
   list: () => api.get<StrapiList<Store>>('/api/stores?populate=*&sort=createdAt:desc'),
@@ -53,6 +53,17 @@ export const teamApi = {
     api.put<StrapiOne<TeamMember>>('/api/employee-profiles/' + id, { data }),
   remove: (id: string | number) =>
     api.del<StrapiOne<{ documentId: string; deleted: boolean }>>('/api/employee-profiles/' + id),
+};
+
+export const instagramApi = {
+  connectUrl: (storeId: string | number) =>
+    api.get<StrapiOne<{ url: string }>>('/api/instagram/connect-url?storeId=' + encodeURIComponent(String(storeId))),
+  callback: (code: string, state: string) =>
+    api.post<StrapiOne<InstagramCallbackResult>>('/api/instagram/callback', { code, state }),
+  status: (storeId: string | number) =>
+    api.get<StrapiOne<InstagramStatus>>('/api/instagram/status?storeId=' + encodeURIComponent(String(storeId))),
+  disconnect: (storeId: string | number) =>
+    api.post<StrapiOne<{ disconnected: boolean }>>('/api/instagram/disconnect', { storeId: Number(storeId) }),
 };
 
 export function formatBRL(value?: number | string | null) {
