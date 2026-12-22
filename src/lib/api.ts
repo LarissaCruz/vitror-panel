@@ -83,7 +83,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: { auth?
 
   if (!res.ok) {
     if (res.status === 401) clearSession();
-    const serverMsg = (data && (data.error?.message || data.message)) || 'Erro ao comunicar com o servidor.';
+    const serverMsg = (data && (data.error?.message || data.message)) || `Erro ao comunicar com o servidor (HTTP ${res.status}).`;
     const msg = res.status === 401 && canAuth
       ? 'Sua sessão expirou. Faça login novamente.'
       : res.status === 403
