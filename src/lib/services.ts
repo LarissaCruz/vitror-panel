@@ -55,6 +55,11 @@ export const teamApi = {
     api.del<StrapiOne<{ documentId: string; deleted: boolean }>>('/api/employee-profiles/' + id),
 };
 
+export const assistantApi = {
+  chat: (messages: Array<{ role: 'user' | 'assistant'; content: string }>) =>
+    api.post<StrapiOne<{ reply: string }>>('/api/listings/assistant', { messages }),
+};
+
 export const instagramApi = {
   connectUrl: (storeId: string | number) =>
     api.get<StrapiOne<{ url: string }>>('/api/instagram/connect-url?storeId=' + encodeURIComponent(String(storeId))),

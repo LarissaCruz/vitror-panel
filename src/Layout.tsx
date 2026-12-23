@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession } from './lib/auth';
 import { useAccess } from './lib/access';
+import SupportAssistant from './components/SupportAssistant';
 import type { PanelPermission } from './lib/permissions';
 
 const titles: Record<string, { title: string; subtitle: string }> = {
@@ -131,6 +132,7 @@ export default function Layout() {
         </header>
         <Outlet />
       </div>
+      <SupportAssistant />
     </div>
   );
 }
