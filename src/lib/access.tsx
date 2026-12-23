@@ -84,8 +84,11 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const me = await accessApi.me();
-      setPermissions(me.data.permissions || []);
-      setOwnedStoreIds((me.data.ownedStoreIds || []).map(String));
+      const owned = (me.data.ownedStoreIds || []).map(String);
+      setOwnedStoreIds(owned);
+      // Dono da loja tem acesso a todas as telas do painel. As permissões
+      // detalhadas continuam valendo para funcionários vinculados à loja.
+      setPermissions(owned.length ? [...PANEL_PERMISSIONS] : (me.data.permissions || []));
     } catch {
       // Compatibilidade com backend antigo: dono mantém o acesso, funcionário não.
       const owned = loadedStores.filter((store) => Number(store.owner?.id) === Number(user.id)).map((store) => String(store.id));

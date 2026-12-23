@@ -1,8 +1,8 @@
 import { useAccess } from '../lib/access';
 import type { PanelPermission } from '../lib/permissions';
 
-export default function RequirePermission({ permission, children }: { permission: PanelPermission; children: React.ReactNode }) {
-  const { can, loading } = useAccess();
+export default function RequirePermission({ permission, allowWhenNoStore = false, children }: { permission: PanelPermission; allowWhenNoStore?: boolean; children: React.ReactNode }) {
+  const { can, loading, stores } = useAccess();
 
   if (loading) {
     return (
@@ -12,7 +12,7 @@ export default function RequirePermission({ permission, children }: { permission
     );
   }
 
-  if (!can(permission)) {
+  if (!can(permission) && !(allowWhenNoStore && stores.length === 0)) {
     return (
       <main className="flex-1 p-4 sm:p-gutter-xl">
         <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-gutter-xl max-w-xl flex flex-col gap-gutter-sm">

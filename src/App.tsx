@@ -12,7 +12,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
 import RequirePermission from './components/RequirePermission';
-import { AccessProvider } from './lib/access';
+import { AccessProvider, useAccess } from './lib/access';
 import { getToken } from './lib/auth';
 
 function RequireAuth({ children }: { children: ReactElement }) {
@@ -23,6 +23,24 @@ function PublicOnly({ children }: { children: ReactElement }) {
   return getToken() ? <Navigate to="/" replace /> : children;
 }
 
+// Sem loja cadastrada, o primeiro acesso vai para a vitrine (cadastro da loja),
+// não para o dashboard.
+function HomePage() {
+  const { stores, loading } = useAccess();
+
+  if (loading) {
+    return (
+      <main className="flex-1 p-4 sm:p-gutter-xl">
+        <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
+      </main>
+    );
+  }
+
+  if (stores.length === 0) return <Navigate to="/vitrine-equipe" replace />;
+
+  return <RequirePermission permission="dashboard"><DashboardPage /></RequirePermission>;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -31,11 +49,11 @@ export default function App() {
         <Route path="/privacidade" element={<PrivacyPolicyPage />} />
         <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
         <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>
-          <Route path="/" element={<RequirePermission permission="dashboard"><DashboardPage /></RequirePermission>} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/catalogo" element={<RequirePermission permission="catalog"><CatalogPage /></RequirePermission>} />
           <Route path="/anuncios/novo" element={<RequirePermission permission="listing:create"><NewListingPage /></RequirePermission>} />
           <Route path="/anuncios/novo-terreno" element={<RequirePermission permission="listing:create"><NewLandPage /></RequirePermission>} />
-          <Route path="/vitrine-equipe" element={<RequirePermission permission="store"><StoreTeamPage /></RequirePermission>} />
+          <Route path="/vitrine-equipe" element={<RequirePermission permission="store" allowWhenNoStore><StoreTeamPage /></RequirePermission>} />
           <Route path="/campanhas/nova" element={<RequirePermission permission="campaigns"><NewCampaignPage /></RequirePermission>} />
           <Route path="/equipe" element={<RequirePermission permission="team"><TeamPage /></RequirePermission>} />
         </Route>
