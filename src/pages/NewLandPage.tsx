@@ -18,7 +18,7 @@ export default function NewLandPage() {
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '', price: '', city: 'Eunápolis', uf: 'BA', cities: [] as string[], status: 'published' as 'published'|'paused'|'sold',
-    areaM2: '', frontageM: '', depthM: '', zoning: 'Residencial', topography: 'Plano',
+    transaction: 'Venda', areaM2: '', frontageM: '', depthM: '', zoning: 'Residencial', topography: 'Plano',
     hasWater: false, hasEnergy: false, hasSewage: false, hasStreetAccess: false,
     description: '', seller: '', campaign: '', store: '',
   });
@@ -52,6 +52,7 @@ export default function NewLandPage() {
         campaign: form.campaign ? Number(form.campaign) : undefined,
         photos: photoIds,
         land: {
+          transaction: form.transaction,
           areaM2: form.areaM2 ? Number(form.areaM2) : undefined,
           frontageM: form.frontageM ? Number(form.frontageM) : undefined,
           depthM: form.depthM ? Number(form.depthM) : undefined,
@@ -98,6 +99,9 @@ export default function NewLandPage() {
           <h2 className="font-title text-title-md text-on-surface">Informações do terreno</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <Field label="Título do anúncio *"><input required value={form.title} onChange={e=>set('title',e.target.value)} className={inputCls} placeholder="Ex.: Lote Residencial Park Sul - 300 m²" /></Field>
+            <Field label="Venda ou aluguel *">
+              <select value={form.transaction} onChange={e=>set('transaction',e.target.value)} className={inputCls}><option>Venda</option><option>Aluguel</option></select>
+            </Field>
             <Field label="Zoneamento / finalidade">
               <select value={form.zoning} onChange={e=>set('zoning',e.target.value)} className={inputCls}>
                 <option>Residencial</option><option>Comercial</option><option>Rural / Chácara</option><option>Industrial</option><option>Misto</option>
@@ -179,7 +183,7 @@ export default function NewLandPage() {
             <p className="font-headline text-headline-md text-primary tabular-nums">{form.price ? Number(form.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}) : 'R$ 0'}</p>
             <h3 className="font-title text-title-md text-on-surface">{form.title || 'Título do terreno'}</h3>
             <p className="font-body text-body-sm text-on-surface-variant tabular-nums">
-              {[form.areaM2 ? form.areaM2 + ' m²' : '', form.zoning, formatCity(form.city, form.uf)].filter(Boolean).join(' • ')}
+              {[form.transaction, form.areaM2 ? form.areaM2 + ' m²' : '', form.zoning, formatCity(form.city, form.uf)].filter(Boolean).join(' • ')}
             </p>
           </div>
         </article>

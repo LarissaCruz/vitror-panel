@@ -142,6 +142,12 @@ export async function register(payload: { username: string; email: string; passw
   }, { auth: false });
 }
 
+/** Exclui a conta de quem informou o e-mail e a senha. Não usa nem altera a sessão aberta no portal. */
+export async function deleteAccount(identifier: string, password: string) {
+  const { jwt } = await login(identifier, password);
+  await request('/api/account', { method: 'DELETE', headers: { Authorization: 'Bearer ' + jwt } }, { auth: false });
+}
+
 export async function me() {
   return request<{ id: number; username: string; email: string }>('/api/users/me');
 }

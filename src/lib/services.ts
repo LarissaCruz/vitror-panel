@@ -47,7 +47,7 @@ export const listingsApi = {
     const p = listParams({
       page: opts.page,
       fields: ['title', 'kind', 'price', 'city', 'cities', 'status', 'createdAt'],
-      populate: { vehicle: ['year', 'mileageKm'], land: ['areaM2'], store: ['name'] },
+      populate: { vehicle: ['year', 'mileageKm'], land: ['areaM2', 'transaction'], store: ['name'] },
     });
     if (opts.status) p.set('filters[status][$eq]', opts.status);
     if (opts.search) p.set('filters[title][$containsi]', opts.search);

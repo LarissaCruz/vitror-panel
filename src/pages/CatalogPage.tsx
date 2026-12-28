@@ -31,7 +31,7 @@ export default function CatalogPage() {
   const { sellersOf } = useAccess();
   const sellers = sellersOf(relationId(editing?.store));
   const campaigns = useCampaignOptions({ enabled: !!editing });
-  const { brands: vehicleBrands, models: vehicleModels, brandsLoading, modelsLoading } = useVehicleOptions(editing?.kind === 'moto' ? 'moto' : 'car', editForm.brand, editForm.model);
+  const { brands: vehicleBrands, models: vehicleModels, brandsLoading, modelsLoading } = useVehicleOptions(editForm.kind === 'moto' ? 'moto' : 'car', editForm.brand, editForm.model);
   const setEdit = (k: string, v: string) => setEditForm((f) => ({ ...f, [k]: v }));
 
   // Filtro, busca e ordenação são resolvidos no Strapi, que já restringe às lojas do usuário.
@@ -141,6 +141,7 @@ export default function CatalogPage() {
       seller: item.seller?.id !== undefined ? String(item.seller.id) : '',
       campaign: item.campaign?.id !== undefined ? String(item.campaign.id) : '',
       description: item.description || '',
+      kind: item.kind,
       brand: item.vehicle?.brand || '',
       model: item.vehicle?.model || '',
       year: item.vehicle?.year !== undefined ? String(item.vehicle.year) : '',
@@ -149,6 +150,7 @@ export default function CatalogPage() {
       transmission: item.vehicle?.transmission || '',
       bodyType: item.vehicle?.bodyType || '',
       condition: item.vehicle?.condition || '',
+      transaction: item.land?.transaction || '',
       areaM2: item.land?.areaM2 !== undefined ? String(item.land.areaM2) : '',
       zoning: item.land?.zoning || '',
       topography: item.land?.topography || '',
@@ -184,11 +186,13 @@ export default function CatalogPage() {
       if (editForm.seller !== currentSeller) payload.seller = editForm.seller ? Number(editForm.seller) : null;
       if (editing.kind === 'land') {
         payload.land = {
+          transaction: editForm.transaction || undefined,
           areaM2: editForm.areaM2 ? Number(editForm.areaM2) : undefined,
           zoning: editForm.zoning || undefined,
           topography: editForm.topography || undefined,
         };
       } else {
+        payload.kind = editForm.kind;
         payload.vehicle = {
           brand: editForm.brand || undefined,
           model: editForm.model || undefined,
@@ -196,12 +200,13 @@ export default function CatalogPage() {
           mileageKm: editForm.mileageKm ? Number(editForm.mileageKm) : undefined,
           fuel: editForm.fuel || undefined,
           transmission: editForm.transmission || undefined,
-          bodyType: editForm.bodyType || undefined,
+          bodyType: editForm.kind === 'moto' ? 'Moto' : editForm.bodyType || undefined,
           condition: editForm.condition || undefined,
         };
       }
       await listingsApi.update(editing.documentId ?? editing.id, payload);
       syncItem(editing, {
+        kind: payload.kind ?? editing.kind,
         title: payload.title,
         price: payload.price,
         city: payload.city,
@@ -216,6 +221,19 @@ export default function CatalogPage() {
     finally { setEditBusy(false); }
   }
 
+  function renderActions(item: Listing) {
+    const busy = busyId === String(item.id);
+    return (
+      <>
+        <ActionBtn disabled={busy} onClick={() => openEdit(item)} label="Editar" />
+        {item.status !== 'published' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'published')} label="Publicar" />}
+        {item.status !== 'paused' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'paused')} label="Pausar" muted />}
+        {item.status !== 'sold' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'sold')} label="Vendido" muted />}
+        <ActionBtn disabled={busy} onClick={() => remove(item)} label="Excluir" danger />
+      </>
+    );
+  }
+
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg">
       {(error || list.error) && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error || list.error}</div>}
@@ -228,7 +246,7 @@ export default function CatalogPage() {
           <FilterBtn active={status==='sold'} onClick={() => setStatus('sold')} label={`Vendidos (${counts.sold})`} />
         </div>
 
-        <div className="flex items-center gap-gutter-sm">
+        <div className="w-full sm:w-auto flex flex-wrap items-center gap-gutter-sm">
           <form role="search" className="w-full sm:w-80 flex items-center bg-surface border border-outline-variant rounded-full px-gutter-md py-gutter-xs gap-gutter-sm focus-within:border-primary"
             onSubmit={(e) => { e.preventDefault(); }}>
             <span className="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">search</span>
@@ -257,7 +275,22 @@ export default function CatalogPage() {
                 <Link to="/anuncios/novo-terreno" className="px-gutter-md py-gutter-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md">Cadastrar terreno</Link>
               </div> */}
             </div>
-          : <div className="overflow-x-auto">
+          : <>
+          {/* Celular e telas estreitas: cartões, sem precisar arrastar para o lado. */}
+          <ul className="xl:hidden divide-y divide-outline-variant">
+            {items.map((item) => (
+              <li key={String(item.id)} className="p-gutter-md flex flex-col gap-gutter-sm">
+                <div className="flex items-start justify-between gap-gutter-sm">
+                  <p className="font-label text-label-lg text-on-surface min-w-0 break-words">{item.title}</p>
+                  <span className={`shrink-0 px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${statusTone(item.status)}`}>{statusLabel(item.status)}</span>
+                </div>
+                <p className="font-label text-label-lg text-primary tabular-nums">{formatBRL(item.price)}</p>
+                <p className="font-label text-label-sm text-on-surface-variant break-words">{cardDetails(item)}</p>
+                <div className="flex flex-wrap gap-gutter-xs -mx-gutter-sm">{renderActions(item)}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden xl:block overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[860px]">
               <thead>
                 <tr className="border-b border-outline-variant bg-background">
@@ -277,7 +310,7 @@ export default function CatalogPage() {
                       <div>
                         <p className="font-label text-label-lg text-on-surface">{item.title}</p>
                         <p className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                          {item.vehicle?.year ? `${item.vehicle.year}` : ''} {item.vehicle?.mileageKm ? `• ${item.vehicle.mileageKm} km` : ''} {item.land?.areaM2 ? `• ${item.land.areaM2} m²` : ''} {item.id ? `• #${item.id}` : ''}
+                          {item.vehicle?.year ? `${item.vehicle.year}` : ''} {item.vehicle?.mileageKm ? `• ${item.vehicle.mileageKm} km` : ''} {item.land?.transaction ? `• ${item.land.transaction}` : ''} {item.land?.areaM2 ? `• ${item.land.areaM2} m²` : ''} {item.id ? `• #${item.id}` : ''}
                         </p>
                       </div>
                     </td>
@@ -288,18 +321,15 @@ export default function CatalogPage() {
                     <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">{item.cities?.length ? item.cities.join(' · ') : item.city}</td>
                     <td className="px-gutter-lg py-gutter-md text-right">
                       <div className="inline-flex items-center gap-gutter-xs flex-wrap justify-end">
-                        <ActionBtn disabled={busyId===String(item.id)} onClick={() => openEdit(item)} label="Editar" />
-                        {item.status !== 'published' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'published')} label="Publicar" />}
-                        {item.status !== 'paused' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'paused')} label="Pausar" muted />}
-                        {item.status !== 'sold' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'sold')} label="Vendido" muted />}
-                        <ActionBtn disabled={busyId===String(item.id)} onClick={() => remove(item)} label="Excluir" danger />
+                        {renderActions(item)}
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>}
+          </div>
+          </>}
         <InfiniteScrollFooter list={list} />
       </section>
 
@@ -384,6 +414,12 @@ export default function CatalogPage() {
 
               {editing.kind === 'land' ? (
                 <>
+                  <Field label="Venda ou aluguel *">
+                    <select required value={editForm.transaction} onChange={(e) => setEdit('transaction', e.target.value)} className={inputCls}>
+                      <option value="">Selecione</option>
+                      <option>Venda</option><option>Aluguel</option>
+                    </select>
+                  </Field>
                   <Field label="Área total (m²)"><input type="number" min="0" value={editForm.areaM2} onChange={(e) => setEdit('areaM2', e.target.value)} className={inputCls} /></Field>
                   <Field label="Zoneamento / finalidade">
                     <select value={editForm.zoning} onChange={(e) => setEdit('zoning', e.target.value)} className={inputCls}>
@@ -400,6 +436,12 @@ export default function CatalogPage() {
                 </>
               ) : (
                 <>
+                  <Field label="Tipo *">
+                    <select value={editForm.kind} onChange={(e) => setEditForm(f => ({ ...f, kind: e.target.value, bodyType: '', brand: '', model: '' }))} className={inputCls}>
+                      <option value="car">Carro</option>
+                      <option value="moto">Moto</option>
+                    </select>
+                  </Field>
                   <Field label="Marca">
                     <select value={editForm.brand} onChange={(e) => setEditForm(f => ({ ...f, brand: e.target.value, model: '' }))} disabled={brandsLoading} className={`${inputCls} disabled:opacity-60`}>
                       <option value="">{brandsLoading ? 'Carregando marcas...' : 'Selecione a marca'}</option>
@@ -426,12 +468,14 @@ export default function CatalogPage() {
                       <option>Automático</option><option>Manual</option><option>CVT</option><option>Automatizado</option>
                     </select>
                   </Field>
-                  <Field label="Tipo de veículo">
-                    <select value={editForm.bodyType} onChange={(e) => setEdit('bodyType', e.target.value)} className={inputCls}>
-                      <option value="">Não informado</option>
-                      <option>Hatch</option><option>Sedan</option><option>SUV</option><option>Picape</option><option>Moto</option><option>Van</option>
-                    </select>
-                  </Field>
+                  {editForm.kind !== 'moto' && (
+                    <Field label="Carroceria">
+                      <select value={editForm.bodyType} onChange={(e) => setEdit('bodyType', e.target.value)} className={inputCls}>
+                        <option value="">Não informado</option>
+                        <option>Hatch</option><option>Sedan</option><option>SUV</option><option>Picape</option><option>Van</option>
+                      </select>
+                    </Field>
+                  )}
                   <Field label="Condição">
                     <select value={editForm.condition} onChange={(e) => setEdit('condition', e.target.value)} className={inputCls}>
                       <option value="">Não informado</option>
@@ -463,6 +507,19 @@ function ActionBtn({ onClick, label, muted, danger, disabled }: { onClick: () =>
   const cls = danger ? 'text-error hover:bg-error-container' : muted ? 'text-on-surface-variant hover:bg-surface-variant' : 'text-primary hover:bg-primary-container';
   return <button type="button" disabled={disabled} onClick={onClick} className={`px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md disabled:opacity-50 ${cls}`}>{label}</button>;
 }
+function cardDetails(item: Listing) {
+  const store = item.store && typeof item.store === 'object' && 'name' in item.store ? (item.store as any).name : '';
+  return [
+    kindLabel(item.kind),
+    item.land?.transaction,
+    item.vehicle?.year,
+    item.vehicle?.mileageKm ? `${item.vehicle.mileageKm} km` : '',
+    item.land?.areaM2 ? `${item.land.areaM2} m²` : '',
+    store,
+    item.cities?.length ? item.cities.join(', ') : item.city,
+    item.id ? `#${item.id}` : '',
+  ].filter(Boolean).join(' • ');
+}
 function kindLabel(kind?: string) { return ({ car: 'Carro', moto: 'Moto', land: 'Imóvel' } as Record<string,string>)[kind || ''] || kind || '-'; }
 function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
   return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
@@ -470,8 +527,8 @@ function sellerLabel(seller: { id: number; name?: string; username?: string; ema
 
 const emptyEdit = {
   title: '', price: '', city: '', uf: '', cities: [] as string[], status: 'published', seller: '', campaign: '', description: '',
-  brand: '', model: '', year: '', mileageKm: '', fuel: '', transmission: '', bodyType: '', condition: '',
-  areaM2: '', zoning: '', topography: '',
+  kind: '', brand: '', model: '', year: '', mileageKm: '', fuel: '', transmission: '', bodyType: '', condition: '',
+  transaction: '', areaM2: '', zoning: '', topography: '',
 };
 function mediaThumb(media: Media): string | undefined {
   if (!media) return undefined;

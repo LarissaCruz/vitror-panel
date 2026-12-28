@@ -1,12 +1,9 @@
 import { Link } from 'react-router-dom';
+import { BulletList, LegalFooter, LegalHeader, Note, Section } from '../components/LegalLayout';
+import { APP_NAME, COMPANY_ADDRESS, COMPANY_NAME, CONTACT_EMAIL, LEGAL_UPDATE as LAST_UPDATE, SITE_URL } from '../lib/legal';
 
-const LAST_UPDATE = '18 de dezembro de 2026';
-const APP_NAME = 'Vitror';
 const PACKAGE_ID = 'br.com.vitror.app';
 const APP_VERSION = '1.0.0';
-const SITE_URL = 'https://vitror.com.br';
-const CONTACT_EMAIL = 'contato@vitror.com.br';
-const COPYRIGHT_YEAR = new Date().getFullYear();
 
 type SafetyTag = 'Coletado' | 'Compartilhado' | 'Opcional' | 'Vinculado à identidade';
 
@@ -55,10 +52,10 @@ const appDetails = [
   { label: 'Aplicativo', value: `${APP_NAME} (Android e iOS)` },
   { label: 'Pacote Android', value: PACKAGE_ID },
   { label: 'Versão', value: `${APP_VERSION} · versionCode 1` },
-  { label: 'Desenvolvedor', value: 'Vitror Marketplace Regional' },
+  { label: 'Desenvolvedor', value: COMPANY_NAME },
   { label: 'Site', value: SITE_URL, href: SITE_URL },
   { label: 'Contato', value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
-  { label: 'Localização', value: 'Eunápolis, Bahia, Brasil' },
+  { label: 'Endereço', value: COMPANY_ADDRESS },
   { label: 'Público-alvo', value: '18 anos ou mais' },
   { label: 'Categoria na Play', value: 'Compras' },
 ];
@@ -89,26 +86,7 @@ const sections = [
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-background text-on-background font-body antialiased">
-      <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-outline-variant">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
-          <Link to="/login" className="flex items-center gap-gutter-sm min-w-0">
-            <span className="w-9 h-9 rounded-lg bg-surface border border-outline-variant flex items-center justify-center overflow-hidden shrink-0">
-              <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />
-            </span>
-            <span className="flex flex-col min-w-0">
-              <span className="font-label text-label-lg text-on-surface truncate">{APP_NAME}</span>
-              <span className="font-label text-label-sm text-on-surface-variant truncate">Política de Privacidade</span>
-            </span>
-          </Link>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-gutter-xs px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full border border-outline-variant bg-background text-on-surface font-label text-label-md hover:bg-surface-variant transition-colors shrink-0"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-            <span className="hidden sm:inline">Voltar ao portal</span>
-          </Link>
-        </div>
-      </header>
+      <LegalHeader title="Política de Privacidade" />
 
       <main className="mx-auto w-full max-w-4xl px-4 sm:px-gutter-xl py-6 sm:py-gutter-xl flex flex-col gap-gutter-lg sm:gap-gutter-xl">
         <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-gutter-lg sm:p-6 flex flex-col gap-gutter-md">
@@ -126,7 +104,7 @@ export default function PrivacyPolicyPage() {
           <p className="font-body text-body-md text-on-surface-variant text-pretty">
             O {APP_NAME} é um marketplace regional para encontrar veículos e terrenos de lojas e imobiliárias verificadas em
             Eunápolis/BA e região. Esta política vale para o <strong className="text-on-surface">aplicativo mobile</strong>, para o
-            site <strong className="text-on-surface">vitror.com.br</strong> e para o portal do anunciante. Ela explica quais dados
+            site e para o portal do anunciante. Ela explica quais dados
             tratamos, por quê, como protegemos e como você pode exercer seus direitos, em conformidade com a Google Play e com a
             LGPD (Lei nº 13.709/2018).
           </p>
@@ -227,7 +205,7 @@ export default function PrivacyPolicyPage() {
               'Portal do anunciante, usado por lojas e imobiliárias para publicar anúncios, gerenciar a vitrine e campanhas.',
             ]} />
             <p>
-              O controlador dos dados é a Vitror Marketplace Regional, com sede em Eunápolis, Bahia, Brasil. Contato do
+              O controlador dos dados é a {COMPANY_NAME}, com endereço em {COMPANY_ADDRESS}. Contato do
               encarregado de dados: <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.
             </p>
           </Section>
@@ -236,7 +214,7 @@ export default function PrivacyPolicyPage() {
             <p>No aplicativo, coletamos apenas o necessário para operar o serviço:</p>
             <BulletList items={[
               'Dados de conta: nome de usuário, e-mail, identificador da conta e data de criação. Senha apenas como hash no servidor.',
-              'Dados de uso: favoritos, buscas salvas, itens visualizados, região de busca escolhida, preferência por alertas e notificações lidas.',
+              'Dados de uso: contagem de visualizações e de toques no WhatsApp de cada anúncio (sem identificar você), favoritos, buscas salvas, itens visualizados, região de busca escolhida, preferência por alertas e notificações lidas.',
               'Dados do dispositivo: token de notificações push e informações técnicas mínimas para autenticação e registro de erros.',
               'Dados de autenticação: sessão e tokens guardados no armazenamento seguro do aparelho (Expo SecureStore).',
               'Localização (opcional): com sua permissão, a cidade atual é identificada no aparelho e salva localmente para priorizar anúncios próximos. As coordenadas não são enviadas aos servidores.',
@@ -294,9 +272,9 @@ export default function PrivacyPolicyPage() {
           <Section id="seguranca" icon="shield_lock" title="Segurança e retenção">
             <p>Aplicamos medidas técnicas e administrativas para proteger suas informações:</p>
             <BulletList items={[
-              'HTTPS em todas as comunicações e senhas armazenadas com hash irreversível.',
+              'Conexão HTTPS entre o seu aparelho e o nosso serviço, e senhas armazenadas com hash irreversível.',
               'Sessão e tokens no armazenamento seguro do dispositivo.',
-              'Controle de acesso por perfil, monitoramento e backup dos dados.',
+              'Controle de acesso por perfil.',
             ]} />
             <p>
               Mantemos seus dados enquanto a conta existir ou pelo período necessário para cumprir obrigações legais, fiscais
@@ -313,20 +291,20 @@ export default function PrivacyPolicyPage() {
             <p>Você pode excluir sua conta e seus dados de duas formas:</p>
             <BulletList items={[
               'Pelo app: Perfil → Excluir minha conta → confirmar em Excluir.',
-              `Pela web: envie um e-mail para ${CONTACT_EMAIL} com o assunto "Exclusão de conta", a partir do endereço cadastrado.`,
+              'Pela web: na página Exclusão de conta, entrando com seu e-mail e senha.',
             ]} />
             <p>
               A conta é apagada do servidor e a sessão, favoritos e preferências salvos no dispositivo são removidos.
-              Responderemos em até 30 dias após confirmar sua identidade. Registros exigidos por lei podem ser mantidos
+              A exclusão é imediata. Registros exigidos por lei podem ser mantidos
               pelo prazo legal, com acesso restrito.
             </p>
-            <a
-              href={`mailto:${CONTACT_EMAIL}?subject=Exclus%C3%A3o%20de%20conta`}
+            <Link
+              to="/excluir-conta"
               className="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity self-start"
             >
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
-              Solicitar exclusão por e-mail
-            </a>
+              Excluir minha conta
+            </Link>
           </Section>
 
           <Section id="direitos" icon="gavel" title="Seus direitos (LGPD)">
@@ -343,7 +321,7 @@ export default function PrivacyPolicyPage() {
 
           <Section id="notificacoes" icon="notifications" title="Notificações">
             <p>
-              Você pode desativar as notificações nas configurações do Android ou dentro do app, em Meu perfil → Alertas de preço.
+              Você pode desativar as notificações nas configurações do Android, em Apps → Vitror → Notificações.
               A desativação não impede o uso das demais funcionalidades.
             </p>
           </Section>
@@ -372,58 +350,13 @@ export default function PrivacyPolicyPage() {
               {CONTACT_EMAIL}
             </a>
             <p className="text-label-sm">
-              Vitror Marketplace Regional · Eunápolis, Bahia, Brasil · {SITE_URL}. Você também pode acionar a ANPD em gov.br/anpd.
+              {COMPANY_NAME} · {COMPANY_ADDRESS} · {SITE_URL}. Você também pode acionar a ANPD em gov.br/anpd.
             </p>
           </Section>
         </div>
 
-        <footer className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm border-t border-outline-variant pt-gutter-lg pb-gutter-md">
-          <p className="font-body text-label-sm text-on-surface-variant">© {COPYRIGHT_YEAR} Vitror. Todos os direitos reservados.</p>
-          <div className="flex items-center gap-gutter-md">
-            <a href="#app-site" className="font-label text-label-sm text-on-surface-variant hover:text-primary">App e site</a>
-            <a href="#exclusao" className="font-label text-label-sm text-on-surface-variant hover:text-primary">Exclusão de conta</a>
-            <Link to="/login" className="font-label text-label-sm text-primary hover:underline">Acessar portal</Link>
-          </div>
-        </footer>
+        <LegalFooter />
       </main>
-    </div>
-  );
-}
-
-function Section({ id, icon, title, children }: { id: string; icon: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="scroll-mt-24 bg-surface rounded-xl border border-outline-variant shadow-sm p-gutter-lg sm:p-6 flex flex-col gap-gutter-md">
-      <div className="flex items-center gap-gutter-sm">
-        <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{icon}</span>
-        </span>
-        <h2 className="font-title text-title-md text-on-surface">{title}</h2>
-      </div>
-      <div className="flex flex-col gap-gutter-md font-body text-body-sm text-on-surface-variant [&_p]:text-body-sm">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function BulletList({ items }: { items: string[] }) {
-  return (
-    <ul className="flex flex-col gap-gutter-sm">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-gutter-sm">
-          <span className="material-symbols-outlined text-[18px] text-secondary mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-start gap-gutter-sm rounded-lg bg-surface-variant px-gutter-md py-gutter-sm">
-      <span className="material-symbols-outlined text-[18px] text-on-surface-variant mt-0.5 shrink-0" aria-hidden="true">info</span>
-      <p className="font-body text-label-sm text-on-surface-variant">{children}</p>
     </div>
   );
 }

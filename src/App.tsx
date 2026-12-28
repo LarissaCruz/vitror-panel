@@ -9,6 +9,8 @@ import NewLandPage from './pages/NewLandPage';
 import StoreTeamPage from './pages/StoreTeamPage';
 import NewCampaignPage from './pages/NewCampaignPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
+import DeleteAccountPage from './pages/DeleteAccountPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
 import RequirePermission from './components/RequirePermission';
@@ -47,6 +49,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+        <Route path="/termos" element={<TermsPage />} />
+        <Route path="/excluir-conta" element={<DeleteAccountPage />} />
         <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
         <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>
           <Route path="/" element={<HomePage />} />

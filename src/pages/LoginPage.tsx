@@ -39,7 +39,7 @@ export default function LoginPage() {
               <img src="/vitror-logo.jpeg" alt="Vitror" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col">
-              <span className="font-title text-title-md">Vitrô Empresas</span>
+              <span className="font-title text-title-md">Vitror Empresas</span>
               <span className="font-label text-label-sm text-on-primary/80">Portal do Anunciante</span>
             </div>
           </div>
@@ -127,7 +127,8 @@ export default function LoginPage() {
             </form>
 
             <p className="font-body text-label-sm text-on-surface-variant text-center">
-              Ao continuar, você concorda com a nossa{' '}
+              Ao continuar, você concorda com os{' '}
+              <Link to="/termos" className="font-label text-primary hover:underline">Termos de Uso</Link>{' '}e a{' '}
               <Link to="/privacidade" className="font-label text-primary hover:underline">Política de Privacidade</Link>.
             </p>
           </section>

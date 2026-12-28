@@ -52,14 +52,17 @@ export default function NewListingPage() {
     const suggestion = aiSuggestion;
     if (!suggestion) return;
     setForm((f) => {
-      let bodyType = f.bodyType;
-      if (f.kind === 'moto') {
-        if (suggestion.bodyType === 'Moto') bodyType = 'Moto';
+      let { bodyType, kind } = f;
+      if (suggestion.bodyType === 'Moto') {
+        kind = 'moto';
+        bodyType = 'Moto';
       } else if (['Hatch', 'Sedan', 'SUV', 'Picape', 'Van'].includes(suggestion.bodyType)) {
+        kind = 'car';
         bodyType = suggestion.bodyType;
       }
       return {
         ...f,
+        kind,
         brand: suggestion.brand || f.brand,
         model: suggestion.model || f.model,
         title: suggestion.title || f.title,
@@ -192,16 +195,19 @@ export default function NewListingPage() {
           <h2 className="font-title text-title-md text-on-surface">Informações do veículo</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <Field label="Título do anúncio *"><input required value={form.title} onChange={e=>set('title',e.target.value)} className={inputCls} placeholder="Ex.: Toyota Corolla Cross XRE 2.0" /></Field>
-            <Field label="Tipo de veículo">
-              <select value={`${form.kind}|${form.bodyType}`} onChange={e=>{ const [kind, bodyType] = e.target.value.split('|'); setForm(f => ({ ...f, kind: kind as 'car'|'moto', bodyType, brand: '', model: '' })); }} className={inputCls}>
-                <option value="car|Hatch">Carro · Hatch</option>
-                <option value="car|Sedan">Carro · Sedan</option>
-                <option value="car|SUV">Carro · SUV</option>
-                <option value="car|Picape">Picape / 4x4</option>
-                <option value="moto|Moto">Moto</option>
-                <option value="car|Van">Utilitário / Van</option>
+            <Field label="Tipo *">
+              <select value={form.kind} onChange={e=>{ const kind = e.target.value as 'car'|'moto'; setForm(f => ({ ...f, kind, bodyType: kind === 'moto' ? 'Moto' : 'Hatch', brand: '', model: '' })); }} className={inputCls}>
+                <option value="car">Carro</option>
+                <option value="moto">Moto</option>
               </select>
             </Field>
+            {form.kind === 'car' && (
+              <Field label="Carroceria">
+                <select value={form.bodyType} onChange={e=>set('bodyType',e.target.value)} className={inputCls}>
+                  <option>Hatch</option><option>Sedan</option><option>SUV</option><option value="Picape">Picape / 4x4</option><option value="Van">Utilitário / Van</option>
+                </select>
+              </Field>
+            )}
             <Field label="Marca">
               <select value={form.brand} onChange={e => setForm(f => ({ ...f, brand: e.target.value, model: '' }))} disabled={brandsLoading} className={`${inputCls} disabled:opacity-60`}>
                 <option value="">{brandsLoading ? 'Carregando marcas...' : 'Selecione a marca'}</option>

@@ -45,6 +45,7 @@ export type VehicleDetails = {
 };
 
 export type LandDetails = {
+  transaction?: 'Venda' | 'Aluguel';
   areaM2?: number | string;
   frontageM?: number | string;
   depthM?: number | string;

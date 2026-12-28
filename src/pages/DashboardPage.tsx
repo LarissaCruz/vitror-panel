@@ -55,21 +55,21 @@ export default function DashboardPage() {
           badgeTone="bg-success-container text-on-success-container"
         />
         <Card
-          icon="visibility" iconWrap="bg-secondary-container text-on-secondary-container" label="Visualizações (30d)"
+          icon="visibility" iconWrap="bg-secondary-container text-on-secondary-container" label="Visualizações"
           value={formatNumber(views)}
-          badge={views ? 'Somatório dos anúncios' : 'Sem métricas no backend'}
+          badge={views ? 'Somatório dos anúncios' : 'Ainda sem registros'}
           badgeTone="bg-success-container text-on-success-container"
         />
         <Card
           icon="chat" iconWrap="bg-success-container text-on-success-container" label="Cliques WhatsApp"
           value={formatNumber(clicks)}
-          badge={views ? `Taxa de ${clickRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : 'Sem métricas no backend'}
+          badge={views ? `Taxa de ${clickRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : 'Ainda sem registros'}
           badgeTone="bg-success-container text-on-success-container"
         />
         <Card
           icon="favorite" iconWrap="bg-accent-container text-on-accent-container" label="Favoritos salvos"
           value={formatNumber(favorites)}
-          note={favorites ? `Em ${summary?.withFavorites ?? 0} veículos` : 'Sem métricas no backend'}
+          note={favorites ? `Em ${summary?.withFavorites ?? 0} veículos` : 'Ainda sem registros'}
         />
       </section>
 

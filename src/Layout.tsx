@@ -6,7 +6,7 @@ import SupportAssistant from './components/SupportAssistant';
 import type { PanelPermission } from './lib/permissions';
 
 const titles: Record<string, { title: string; subtitle: string }> = {
-  '/': { title: 'Dashboard de desempenho', subtitle: 'Resumo dos últimos 30 dias da sua loja.' },
+  '/': { title: 'Dashboard de desempenho', subtitle: 'Resumo do desempenho da sua loja.' },
   '/catalogo': { title: 'Gestão de catálogo', subtitle: 'Acompanhe e gerencie seus anúncios publicados na Vitror.' },
   '/anuncios/novo': { title: 'Cadastrar anúncio', subtitle: 'Preencha os dados para publicar um novo veículo na Vitror.' },
   '/anuncios/novo-terreno': { title: 'Cadastrar terreno', subtitle: 'Preencha os dados para publicar um novo terreno na Vitror.' },

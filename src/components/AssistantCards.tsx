@@ -53,6 +53,7 @@ export function ListingDraftCard({ draft, photos, onChange, onPhotos, onSaved, o
         <Field label="Preço (R$) *"><NumberInput required min={1} value={draft.price} onChange={(price) => set({ price })} /></Field>
         {isLand ? (
           <>
+            <Field label="Venda ou aluguel"><Choice value={draft.land?.transaction} options={['Venda', 'Aluguel']} onChange={(transaction) => setLand({ transaction: transaction as LandDetails['transaction'] })} /></Field>
             <Field label="Área (m²)"><NumberInput value={draft.land?.areaM2} onChange={(areaM2) => setLand({ areaM2 })} /></Field>
             <Field label="Finalidade"><Choice value={draft.land?.zoning} options={['Residencial', 'Comercial', 'Rural / Chácara', 'Industrial', 'Misto']} onChange={(zoning) => setLand({ zoning })} /></Field>
             <Field label="Frente (m)"><NumberInput value={draft.land?.frontageM} onChange={(frontageM) => setLand({ frontageM })} /></Field>
@@ -213,7 +214,7 @@ export function SiteImportCard({ initial, onFinished }: { initial: SiteImportJob
                 <input type="checkbox" className="accent-primary" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
                 Publicar agora
               </label>
-              {job.unpriced > 0 && <p className="font-label text-label-sm text-on-surface-variant">Anúncios sem preço entram como pausados.</p>}
+              <p className="font-label text-label-sm text-on-surface-variant">Anúncios sem preço, sem foto ou sem estoque entram pausados, para você completar depois.</p>
               <Footer error={error} saving={saving} label={`Importar ${total} anúncio(s)`} />
             </>
           ) : available.some((kind) => fresh[kind] > 0)
