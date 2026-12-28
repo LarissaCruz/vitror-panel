@@ -178,7 +178,7 @@ export function SiteImportCard({ initial, onFinished }: { initial: SiteImportJob
       <p className="font-label text-label-sm text-on-surface-variant break-all">{job.url}</p>
 
       {lost && <Alert>A importação foi interrompida. Cole o link novamente: o que já foi cadastrado não será duplicado.</Alert>}
-      {!lost && job.status === 'searching' && <p role="status" className="font-body text-body-sm text-on-surface">Procurando anúncios...</p>}
+      {!lost && job.status === 'searching' && <p role="status" className="font-body text-body-sm text-on-surface">Abrindo o site e procurando anúncios. Pode levar até 3 minutos.</p>}
       {job.status === 'error' && <Alert>{job.message || 'Não foi possível importar desse site.'}</Alert>}
 
       {job.status === 'ready' && (
