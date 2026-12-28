@@ -9,6 +9,7 @@ import { relationId, useAccess } from '../lib/access';
 import { useCampaignOptions } from '../lib/useCampaignOptions';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { useDataChanged } from '../lib/dataEvents';
 import { useVehicleOptions } from '../lib/useVehicleOptions';
 import type { Listing, ListingSummary, Media } from '../lib/types';
 
@@ -47,6 +48,7 @@ export default function CatalogPage() {
     [],
   );
   useEffect(() => { void loadSummary(); }, [loadSummary]);
+  useDataChanged(() => { void list.refresh(); void loadSummary(); });
 
   const counts = {
     all: summary?.total ?? 0,
@@ -461,7 +463,7 @@ function ActionBtn({ onClick, label, muted, danger, disabled }: { onClick: () =>
   const cls = danger ? 'text-error hover:bg-error-container' : muted ? 'text-on-surface-variant hover:bg-surface-variant' : 'text-primary hover:bg-primary-container';
   return <button type="button" disabled={disabled} onClick={onClick} className={`px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md disabled:opacity-50 ${cls}`}>{label}</button>;
 }
-function kindLabel(kind?: string) { return ({ car: 'Carro', moto: 'Moto', land: 'Terreno' } as Record<string,string>)[kind || ''] || kind || '-'; }
+function kindLabel(kind?: string) { return ({ car: 'Carro', moto: 'Moto', land: 'Imóvel' } as Record<string,string>)[kind || ''] || kind || '-'; }
 function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
   return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
 }

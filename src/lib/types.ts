@@ -170,3 +170,57 @@ export type Campaign = {
   createdAt?: string;
   updatedAt?: string;
 };
+
+export type ListingDraft = {
+  kind: Listing['kind'];
+  title: string;
+  price?: number;
+  city?: string;
+  description?: string;
+  status: 'published' | 'paused';
+  store?: number;
+  vehicle?: VehicleDetails;
+  land?: LandDetails;
+};
+
+export type CampaignDraft = {
+  name: string;
+  objective?: string;
+  audience?: string;
+  budget?: number;
+  startDate?: string;
+  endDate?: string;
+  status: 'draft' | 'active';
+  store?: number;
+};
+
+/** Rascunho preparado pelo assistente; só é gravado quando o usuário confirma. */
+export type AssistantAction =
+  | { type: 'listing'; draft: ListingDraft; updated?: boolean }
+  | { type: 'campaign'; draft: CampaignDraft; updated?: boolean };
+
+export type SiteImportKind = Listing['kind'];
+
+export type SiteImportJob = {
+  id: string;
+  url: string;
+  status: 'searching' | 'ready' | 'running' | 'done' | 'error';
+  message?: string;
+  found: number;
+  suggestedStore?: number;
+  unpriced: number;
+  /** Anúncios do site que cabem em cada loja, por tipo (definido pela categoria da loja). */
+  kinds: Record<string, Record<SiteImportKind, number>>;
+  /** Desses, os que ainda não estão cadastrados. */
+  fresh: Record<string, Record<SiteImportKind, number>>;
+  samples: Array<{ title: string; price: number | null }>;
+  total: number;
+  done: number;
+  created: number;
+  paused: number;
+  failed: number;
+  photosFailed: number;
+  errors: string[];
+};
+
+export type AssistantReply = { reply: string; action?: AssistantAction; job?: SiteImportJob };

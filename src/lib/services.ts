@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { AiVehicleSuggestion, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, AssistantReply, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, SiteImportJob, SiteImportKind, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 /** Registros por página no carregamento incremental das listas. */
 export const PAGE_SIZE = 30;
@@ -139,8 +139,11 @@ export const teamApi = {
 };
 
 export const assistantApi = {
-  chat: (messages: Array<{ role: 'user' | 'assistant'; content: string }>) =>
-    api.post<StrapiOne<{ reply: string }>>('/api/listings/assistant', { messages }),
+  chat: (body: { messages: Array<{ role: 'user' | 'assistant'; content: string }>; draft?: unknown; image?: string }) =>
+    api.post<StrapiOne<AssistantReply>>('/api/listings/assistant', body),
+  importStatus: (id: string) => api.get<StrapiOne<SiteImportJob>>('/api/listings/site-import/' + id),
+  importStart: (id: string, body: { store: number; kinds: SiteImportKind[]; publish: boolean }) =>
+    api.post<StrapiOne<SiteImportJob>>('/api/listings/site-import/' + id + '/start', body),
 };
 
 export const instagramApi = {

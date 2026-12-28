@@ -6,6 +6,11 @@ import type { Store } from './types';
 
 export type StoreMember = { id: number; name?: string; username?: string; email?: string };
 
+/** Categoria "Imóveis / Terrenos": a loja só tem imóveis; as demais, só carros e motos. */
+export function isLandCategory(store: Pick<Store, 'category'> | null | undefined): boolean {
+  return store?.category === 'land';
+}
+
 export function storeSellerEntries(store: Store): StoreMember[] {
   const raw: any = store.sellers;
   const list: any[] = Array.isArray(raw) ? raw : raw?.data ?? [];

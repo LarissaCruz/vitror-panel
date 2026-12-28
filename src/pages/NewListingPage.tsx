@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import PhotoUpload, { type Photo } from '../components/PhotoUpload';
 import CityListField from '../components/CityListField';
 import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { listingsApi } from '../lib/services';
 import { useCampaignOptions } from '../lib/useCampaignOptions';
-import { useAccess } from '../lib/access';
+import { isLandCategory, useAccess } from '../lib/access';
 import { useVehicleOptions } from '../lib/useVehicleOptions';
 import { fileToCompressedDataUrl } from '../lib/image';
 import type { AiVehicleSuggestion } from '../lib/types';
 
 export default function NewListingPage() {
   const nav = useNavigate();
-  const { stores, sellersOf, loading: accessLoading } = useAccess();
+  const { stores: allStores, sellersOf, loading: accessLoading } = useAccess();
+  // O tipo do anúncio segue a categoria da loja: aqui só entram lojas de veículos.
+  const stores = useMemo(() => allStores.filter((store) => !isLandCategory(store)), [allStores]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +112,8 @@ export default function NewListingPage() {
     finally { setLoading(false); }
   }
 
+  if (!accessLoading && allStores.length > 0 && stores.length === 0) return <Navigate to="/anuncios/novo-terreno" replace />;
+
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <form className="xl:col-span-2 flex flex-col gap-gutter-lg" onSubmit={submit}>
@@ -121,16 +125,18 @@ export default function NewListingPage() {
           </div>
         )}
 
+        {stores.length < allStores.length && (
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Tipo de anúncio</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
             <TypeBtn active={true} icon="directions_car" title="Veículo" desc="Carros, SUVs, motos e utilitários" onClick={() => set('kind', 'car')} />
             <Link to="/anuncios/novo-terreno" className="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-background border border-outline-variant text-on-surface text-left hover:bg-surface-variant transition-colors">
               <span className="w-10 h-10 rounded-DEFAULT bg-surface text-secondary flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-title-md" aria-hidden="true">landscape</span></span>
-              <div><p className="font-label text-label-lg">Terreno ou lote</p><p className="font-label text-label-sm text-on-surface-variant">Residencial, comercial ou rural</p></div>
+              <div><p className="font-label text-label-lg">Imóvel ou terreno</p><p className="font-label text-label-sm text-on-surface-variant">Casas, apartamentos, terrenos e pontos comerciais</p></div>
             </Link>
           </div>
         </section>
+        )}
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-start justify-between gap-gutter-md flex-wrap">

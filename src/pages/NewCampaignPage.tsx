@@ -5,6 +5,7 @@ import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, formatBRL, statusLabel, statusTone } from '../lib/services';
 import { useAccess } from '../lib/access';
 import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import { useDataChanged } from '../lib/dataEvents';
 import type { Campaign } from '../lib/types';
 
 const empty = {
@@ -24,6 +25,7 @@ export default function NewCampaignPage() {
   const { stores } = useAccess();
   const list = usePaginatedQuery<Campaign>('campaigns', (page) => campaignsApi.list({ page }), campaignKey);
   const items = list.items;
+  useDataChanged(() => { void list.refresh(); });
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
