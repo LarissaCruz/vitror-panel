@@ -1,8 +1,40 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { AiVehicleSuggestion, Campaign, InstagramCallbackResult, InstagramStatus, Listing, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, Store, TeamCandidate, TeamList, TeamMember } from './types';
+
+/** Registros por página no carregamento incremental das listas. */
+export const PAGE_SIZE = 30;
+
+type ListQuery = {
+  page?: number;
+  pageSize?: number;
+  fields?: string[];
+  /** Relações/componentes necessários e os campos usados de cada um. */
+  populate?: Record<string, string[]>;
+  sort?: string[];
+};
+
+/** Monta a consulta no formato nativo do Strapi (pagination, fields, populate e sort). */
+function listParams({ page = 1, pageSize = PAGE_SIZE, fields = [], populate = {}, sort = ['createdAt:desc'] }: ListQuery) {
+  const p = new URLSearchParams();
+  p.set('pagination[page]', String(page));
+  p.set('pagination[pageSize]', String(pageSize));
+  fields.forEach((field, i) => p.set(`fields[${i}]`, field));
+  for (const [relation, relationFields] of Object.entries(populate)) {
+    relationFields.forEach((field, i) => p.set(`populate[${relation}][fields][${i}]`, field));
+  }
+  // O id desempata registros criados juntos: sem isso, itens podem repetir ou sumir entre páginas.
+  [...sort, 'id:desc'].forEach((value, i) => p.set(`sort[${i}]`, value));
+  return p;
+}
+
+const MEDIA_FIELDS = ['url', 'formats'];
 
 export const storesApi = {
-  list: () => api.get<StrapiList<Store>>('/api/stores?populate=*&sort=createdAt:desc'),
+  // Lojas do próprio usuário (escopo de acesso do painel). Não traz os anúncios de cada loja.
+  list: () => api.get<StrapiList<Store>>('/api/stores?' + listParams({
+    pageSize: 100,
+    populate: { avatar: MEDIA_FIELDS, cover: MEDIA_FIELDS, sellers: ['username', 'email'], owner: ['username', 'email'] },
+  })),
   get: (id: string | number) => api.get<StrapiOne<Store>>('/api/stores/' + id + '?populate=*'),
   create: (data: Partial<Store>) => api.post<StrapiOne<Store>>('/api/stores', { data }),
   update: (id: string | number, data: Partial<Store>) => api.put<StrapiOne<Store>>('/api/stores/' + id, { data }),
@@ -10,15 +42,46 @@ export const storesApi = {
 };
 
 export const listingsApi = {
-  list: (opts: { status?: string; kind?: string; search?: string } = {}) => {
-    const p = new URLSearchParams();
-    p.set('populate', '*');
-    p.set('sort', 'createdAt:desc');
-    p.set('pagination[pageSize]', '100');
+  /** Página do catálogo com o que a tabela exibe; a edição busca o anúncio completo com `get`. */
+  list: (opts: { page?: number; status?: string; search?: string } = {}) => {
+    const p = listParams({
+      page: opts.page,
+      fields: ['title', 'kind', 'price', 'city', 'cities', 'status', 'createdAt'],
+      populate: { vehicle: ['year', 'mileageKm'], land: ['areaM2'], store: ['name'] },
+    });
     if (opts.status) p.set('filters[status][$eq]', opts.status);
-    if (opts.kind) p.set('filters[kind][$eq]', opts.kind);
     if (opts.search) p.set('filters[title][$containsi]', opts.search);
-    return api.get<StrapiList<Listing>>('/api/listings?' + p.toString());
+    return api.get<StrapiList<Listing>>('/api/listings?' + p);
+  },
+  /** Anúncios mais vistos, já ordenados pelo Strapi. */
+  top: (limit: number) => api.get<StrapiList<Listing>>('/api/listings?' + listParams({
+    pageSize: limit,
+    fields: ['title', 'price', 'status', 'views', 'clicks', 'createdAt'],
+    populate: { photos: MEDIA_FIELDS },
+    sort: ['views:desc', 'createdAt:desc'],
+  })),
+  summary: async (): Promise<ListingSummary> => {
+    try {
+      return (await api.get<StrapiOne<ListingSummary>>('/api/listings/summary')).data;
+    } catch (e: any) {
+      if (e?.status !== 404) throw e;
+      // Backend ainda sem /listings/summary: conta por meta.pagination.total, sem baixar os anúncios.
+      const count = async (filters: Record<string, string> = {}) => {
+        const p = listParams({ pageSize: 1, fields: ['title'] });
+        for (const [key, value] of Object.entries(filters)) p.set(key, value);
+        const res = await api.get<StrapiList<Listing>>('/api/listings?' + p);
+        return res.meta?.pagination?.total ?? 0;
+      };
+      const since = new Date(Date.now() - 30 * 86400000).toISOString();
+      const [total, published, paused, sold, publishedLast30Days] = await Promise.all([
+        count(),
+        count({ 'filters[status][$eq]': 'published' }),
+        count({ 'filters[status][$eq]': 'paused' }),
+        count({ 'filters[status][$eq]': 'sold' }),
+        count({ 'filters[status][$eq]': 'published', 'filters[createdAt][$gte]': since }),
+      ]);
+      return { total, published, paused, sold, publishedLast30Days, views: 0, clicks: 0, favorites: 0, withFavorites: 0 };
+    }
   },
   get: (id: string | number) => api.get<StrapiOne<Listing>>('/api/listings/' + id + '?populate=*'),
   analyzePhoto: (image: string) => api.post<StrapiOne<AiVehicleSuggestion>>('/api/listings/analyze-photo', { image }),
@@ -32,7 +95,23 @@ export const listingsApi = {
 };
 
 export const campaignsApi = {
-  list: () => api.get<StrapiList<Campaign>>('/api/campaigns?populate=*&sort=createdAt:desc&pagination[pageSize]=100'),
+  list: (opts: { page?: number; pageSize?: number; status?: string } = {}) => {
+    const p = listParams({
+      page: opts.page,
+      pageSize: opts.pageSize,
+      fields: ['name', 'objective', 'audience', 'budget', 'startDate', 'endDate', 'status', 'clicks', 'createdAt'],
+      populate: { banner: MEDIA_FIELDS, store: ['name'] },
+    });
+    if (opts.status) p.set('filters[status][$eq]', opts.status);
+    return api.get<StrapiList<Campaign>>('/api/campaigns?' + p);
+  },
+  /** Opções dos campos de seleção: só id e nome. */
+  options: (storeId?: string) => {
+    const p = listParams({ pageSize: 100, fields: ['name'] });
+    // Dentro de $and porque o backend sobrescreve filters[store] com as lojas acessíveis.
+    if (storeId) p.set('filters[$and][0][store][id][$eq]', storeId);
+    return api.get<StrapiList<Campaign>>('/api/campaigns?' + p);
+  },
   get: (id: string | number) => api.get<StrapiOne<Campaign>>('/api/campaigns/' + id + '?populate=*'),
   create: (data: Partial<Campaign>) => api.post<StrapiOne<Campaign>>('/api/campaigns', { data }),
   update: (id: string | number, data: Partial<Campaign>) => api.put<StrapiOne<Campaign>>('/api/campaigns/' + id, { data }),
@@ -44,7 +123,7 @@ export const accessApi = {
 };
 
 export const teamApi = {
-  list: () => api.get<TeamList>('/api/employee-profiles?pagination[pageSize]=200'),
+  list: (page = 1) => api.get<TeamList>(`/api/employee-profiles?pagination[page]=${page}&pagination[pageSize]=${PAGE_SIZE}`),
   lookup: async (email: string): Promise<TeamCandidate> => {
     const res = await api.get<TeamList>('/api/employee-profiles?lookupEmail=' + encodeURIComponent(email));
     const found = res.meta?.lookup;

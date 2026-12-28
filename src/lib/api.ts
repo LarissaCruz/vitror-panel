@@ -1,4 +1,5 @@
 import { getToken, getRefreshToken, updateToken, clearSession } from './auth';
+import type { Pagination } from './types';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL;
 
@@ -95,7 +96,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: { auth?
   return data as T;
 }
 
-export type StrapiList<T> = { data: T[]; meta?: { pagination?: { page: number; pageSize: number; pageCount: number; total: number } } };
+export type StrapiList<T> = { data: T[]; meta?: { pagination?: Pagination } };
 export type StrapiOne<T> = { data: T };
 
 export const api = {

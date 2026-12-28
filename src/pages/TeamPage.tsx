@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { createSeller } from '../lib/api';
 import { storeSellerEntries, useAccess } from '../lib/access';
 import { PERMISSION_LABEL, PERMISSION_OPTIONS, isPanelPermission, type PanelPermission } from '../lib/permissions';
 import { teamApi } from '../lib/services';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
 import type { TeamCandidate, TeamMember } from '../lib/types';
 
 type TeamUser = { id: number; name?: string; username?: string; email?: string };
@@ -32,9 +34,21 @@ const inputCls = 'w-full rounded-DEFAULT border border-outline-variant bg-backgr
 
 export default function TeamPage() {
   const { stores, ownedStoreIds, isStoreOwner, reload } = useAccess();
-  const [profiles, setProfiles] = useState<TeamMember[]>([]);
   const [candidates, setCandidates] = useState<TeamCandidate[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [activeTotal, setActiveTotal] = useState<number | null>(null);
+  const list = usePaginatedQuery<TeamMember>(
+    'team',
+    async (page) => {
+      const res = await teamApi.list(page);
+      if (page === 1) {
+        setCandidates(res.meta?.candidates || []);
+        setActiveTotal(res.meta?.activeTotal ?? null);
+      }
+      return res;
+    },
+    (profile) => String(profile.documentId ?? profile.id),
+  );
+  const { items: profiles, loading, hasMore } = list;
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -50,22 +64,6 @@ export default function TeamPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   const isOwner = ownedStoreIds.length > 0;
-
-  async function load() {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await teamApi.list();
-      setProfiles(res.data || []);
-      setCandidates(res.meta?.candidates || []);
-    } catch (e: any) {
-      setError(e?.message || 'Falha ao carregar a equipe.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { load(); }, []);
 
   const rows = useMemo<TeamRow[]>(() => {
     const result: TeamRow[] = [];
@@ -89,8 +87,9 @@ export default function TeamPage() {
       });
     }
 
-    // Vendedores vinculados que ainda não têm perfil de permissões também entram na lista.
-    if (isOwner) {
+    // Vendedores vinculados que ainda não têm perfil de permissões também entram na lista,
+    // mas só no fim da rolagem: antes disso não dá para saber quem está sem perfil.
+    if (isOwner && !hasMore) {
       for (const store of stores) {
         for (const seller of storeSellerEntries(store)) {
           const key = `${seller.id}:${String(store.id)}`;
@@ -124,7 +123,7 @@ export default function TeamPage() {
     }
 
     return result.sort((a, b) => memberName(a.user).localeCompare(memberName(b.user)));
-  }, [profiles, candidates, stores, isOwner]);
+  }, [profiles, candidates, stores, isOwner, hasMore]);
 
   function openCreate() {
     setEditing(null);
@@ -226,7 +225,8 @@ export default function TeamPage() {
 
       setOpen(false);
       setEditing(null);
-      await load();
+      setError(null);
+      await list.refresh();
       await reload();
     } catch (err: any) {
       const message: string = err?.message || 'Não foi possível salvar o funcionário.';
@@ -250,18 +250,22 @@ export default function TeamPage() {
     try {
       await teamApi.remove(row.profileId);
       setNotice('Permissões removidas.');
-      await load();
+      setError(null);
+      await list.refresh();
       await reload();
     } catch (e: any) {
       setError(e?.message || 'Falha ao remover as permissões.');
     }
   }
 
-  const activeCount = rows.filter((row) => row.active && row.permissions.length > 0).length;
+  // Com páginas pendentes, os totais vêm do backend; depois, da própria lista completa.
+  const memberCount = hasMore ? list.total : rows.length;
+  const activeLoaded = rows.filter((row) => row.active && row.permissions.length > 0).length;
+  const activeCount = hasMore ? activeTotal ?? activeLoaded : activeLoaded;
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg">
-      {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
+      {(error || list.error) && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error || list.error}</div>}
       {notice && <div className="rounded-lg border border-success/20 bg-success-container px-4 py-3 text-on-success-container font-body text-body-sm">{notice}</div>}
 
       <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
@@ -284,7 +288,7 @@ export default function TeamPage() {
       </section>
 
       <section aria-label="Resumo da equipe" className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-        <Summary icon="group" label="Funcionários" value={String(rows.length)} tone="bg-primary-container text-primary" />
+        <Summary icon="group" label="Funcionários" value={String(memberCount)} tone="bg-primary-container text-primary" />
         <Summary icon="verified_user" label="Com acesso ativo" value={String(activeCount)} tone="bg-success-container text-on-success-container" />
         <Summary icon="storefront" label="Lojas gerenciadas" value={String(stores.length)} tone="bg-secondary-container text-on-secondary-container" />
       </section>
@@ -352,6 +356,7 @@ export default function TeamPage() {
                   );
                 })}
               </ul>}
+        <InfiniteScrollFooter list={list} />
       </section>
 
       {open && (

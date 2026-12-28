@@ -39,6 +39,8 @@ type AccessContextValue = {
   stores: Store[];
   storeIds: string[];
   sellers: StoreMember[];
+  /** Dono e vendedores de uma loja: quem pode ser responsável pelos anúncios dela. */
+  sellersOf: (storeId: string | null | undefined) => StoreMember[];
   memberIds: number[];
   primaryStore: Store | null;
   permissions: PanelPermission[];
@@ -111,6 +113,14 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
     return [...map.values()].sort((a, b) => (a.name || a.username || '').localeCompare(b.name || b.username || ''));
   }, [stores]);
 
+  const sellersOf = useCallback((storeId: string | null | undefined) => {
+    const store = stores.find((item) => String(item.id) === storeId);
+    if (!store) return [];
+    const team = new Map(storeSellerEntries(store).map((member) => [member.id, member]));
+    if (store.owner) team.set(Number(store.owner.id), { ...store.owner, id: Number(store.owner.id) });
+    return [...team.values()].sort((a, b) => (a.name || a.username || '').localeCompare(b.name || b.username || ''));
+  }, [stores]);
+
   const memberIds = useMemo(() => sellers.map((seller) => seller.id), [sellers]);
 
   const isMine = useCallback((storeId: string | null | undefined) => !!storeId && storeIds.includes(storeId), [storeIds]);
@@ -126,6 +136,7 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
     stores,
     storeIds,
     sellers,
+    sellersOf,
     memberIds,
     primaryStore: stores[0] || null,
     permissions,

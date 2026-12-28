@@ -166,6 +166,11 @@ export default function StoreTeamPage() {
 
       if (selectedId) {
         const selectedStore = stores.find((s) => String(s.id) === String(selectedId));
+        // Sem a equipe atual (backend antigo), enviar a lista desvincularia os funcionários.
+        if (!selectedStore?.sellers) {
+          if (pendingSellers.length) throw new Error('Não foi possível carregar a equipe atual da loja. Vincule o vendedor pela tela Equipe.');
+          delete payload.sellers;
+        }
         await storesApi.update(selectedStore?.documentId ?? selectedId, payload);
         setNotice('Loja atualizada com sucesso.');
         await reload();

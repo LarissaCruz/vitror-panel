@@ -4,14 +4,13 @@ import PhotoUpload, { type Photo } from '../components/PhotoUpload';
 import CityListField from '../components/CityListField';
 import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
-import { campaignsApi, listingsApi } from '../lib/services';
-import { relationId, useAccess } from '../lib/access';
-import type { Campaign } from '../lib/types';
+import { listingsApi } from '../lib/services';
+import { useCampaignOptions } from '../lib/useCampaignOptions';
+import { useAccess } from '../lib/access';
 
 export default function NewLandPage() {
   const nav = useNavigate();
-  const { stores, sellers, loading: accessLoading } = useAccess();
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const { stores, sellersOf, loading: accessLoading } = useAccess();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,16 +23,11 @@ export default function NewLandPage() {
   const set = (k: string, v: string | boolean) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    campaignsApi.list()
-      .then((res) => setCampaigns(res.data || []))
-      .catch(() => setCampaigns([]));
-  }, []);
-
-  useEffect(() => {
     if (!form.store && stores[0]) setForm(f => ({ ...f, store: String(stores[0].id) }));
   }, [stores]);
 
-  const storeCampaigns = campaigns.filter((c) => relationId(c.store) === form.store);
+  const storeCampaigns = useCampaignOptions({ storeId: form.store, enabled: !!form.store });
+  const sellers = sellersOf(form.store);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(null); setLoading(true);
@@ -120,7 +114,7 @@ export default function NewLandPage() {
               onExtrasChange={(cities) => setForm((f) => ({ ...f, cities }))}
             />
             <Field label="Loja *">
-              <select required value={form.store} onChange={e=>set('store',e.target.value)} className={inputCls}>
+              <select required value={form.store} onChange={e=>setForm(f=>({ ...f, store: e.target.value, seller: '', campaign: '' }))} className={inputCls}>
                 {stores.length === 0 && <option value="">Nenhuma loja vinculada</option>}
                 {stores.map(s => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}
               </select>

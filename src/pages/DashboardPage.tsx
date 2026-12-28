@@ -1,58 +1,57 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { api } from '../lib/api';
 import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
-import { relationId, useAccess } from '../lib/access';
-import type { Campaign, Listing, Media } from '../lib/types';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
+import type { Campaign, Listing, ListingSummary, Media } from '../lib/types';
 
 export default function DashboardPage() {
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [summary, setSummary] = useState<ListingSummary | null>(null);
+  const [topListings, setTopListings] = useState<Listing[]>([]);
+  const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { memberIds, isMine } = useAccess();
 
+  const campaigns = usePaginatedQuery<Campaign>(
+    'campaigns',
+    (page) => campaignsApi.list({ page }),
+    (item) => String(item.documentId ?? item.id),
+  );
+
+  // Indicadores e destaques são calculados/ordenados no backend, sem baixar o catálogo.
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
-        const [l, c] = await Promise.all([listingsApi.list(), campaignsApi.list()]);
-        setListings(l.data || []); setCampaigns(c.data || []);
+        const [totals, top, active] = await Promise.all([
+          listingsApi.summary(),
+          listingsApi.top(3),
+          campaignsApi.list({ status: 'active', pageSize: 1 }),
+        ]);
+        setSummary(totals); setTopListings(top.data || []); setActiveCampaign(active.data?.[0] ?? null);
       } catch (e: any) { setError(e?.message || 'Falha ao carregar dados.'); }
       finally { setLoading(false); }
     })();
   }, []);
 
-  const visibleListings = listings.filter((l) => {
-    const storeId = relationId(l.store);
-    if (storeId) return isMine(storeId);
-    return l.seller?.id !== undefined && memberIds.includes(Number(l.seller.id));
-  });
-  const visibleCampaigns = campaigns.filter((c) => isMine(relationId(c.store)));
+  const featuredCampaign = activeCampaign ?? campaigns.items[0];
 
-  const activeListings = visibleListings.filter(l => l.status === 'published');
-  const activeCampaigns = visibleCampaigns.filter(c => c.status === 'active');
-  const featuredCampaign = activeCampaigns[0] || visibleCampaigns[0];
-
-  const views = visibleListings.reduce((sum, l) => sum + metric(l, ['views', 'viewsCount', 'visualizations', 'viewCount']), 0);
-  const clicks = visibleListings.reduce((sum, l) => sum + metric(l, ['clicks', 'clicksCount', 'whatsappClicks']), 0);
-  const favorites = visibleListings.reduce((sum, l) => sum + metric(l, ['favorites', 'favoritesCount', 'savedCount']), 0);
+  const views = summary?.views ?? 0;
+  const clicks = summary?.clicks ?? 0;
+  const favorites = summary?.favorites ?? 0;
   const clickRate = views > 0 ? (clicks / views) * 100 : 0;
-
-  const publishedThisMonth = activeListings.filter(l => isLast30Days(l.createdAt)).length;
-  const topListings = [...visibleListings]
-    .sort((a, b) => metric(b, ['views', 'viewsCount', 'visualizations', 'viewCount']) - metric(a, ['views', 'viewsCount', 'visualizations', 'viewCount']))
-    .slice(0, 3);
+  const publishedThisMonth = summary?.publishedLast30Days ?? 0;
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg sm:gap-gutter-xl">
-      {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
+      {(error || campaigns.error) && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error || campaigns.error}</div>}
 
       <section aria-label="Indicadores principais" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg">
         <Card
           icon="directions_car" iconWrap="bg-primary-container text-primary" label="Anúncios ativos"
-          value={String(activeListings.length)}
-          badge={publishedThisMonth ? `+${publishedThisMonth} publicados este mês` : `${visibleListings.length} no catálogo`}
+          value={String(summary?.published ?? 0)}
+          badge={publishedThisMonth ? `+${publishedThisMonth} publicados este mês` : `${summary?.total ?? 0} no catálogo`}
           badgeTone="bg-success-container text-on-success-container"
         />
         <Card
@@ -70,7 +69,7 @@ export default function DashboardPage() {
         <Card
           icon="favorite" iconWrap="bg-accent-container text-on-accent-container" label="Favoritos salvos"
           value={formatNumber(favorites)}
-          note={favorites ? `Em ${visibleListings.filter(l => metric(l, ['favorites', 'favoritesCount', 'savedCount']) > 0).length} veículos` : 'Sem métricas no backend'}
+          note={favorites ? `Em ${summary?.withFavorites ?? 0} veículos` : 'Sem métricas no backend'}
         />
       </section>
 
@@ -150,10 +149,10 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
-          : visibleCampaigns.length === 0 ? <Empty text="Nenhuma campanha cadastrada." actionLabel="Criar campanha" to="/campanhas/nova" />
-          : <div className="divide-y divide-outline-variant">
-              {visibleCampaigns.map((c) => {
+        {campaigns.loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
+          : campaigns.items.length === 0 ? <Empty text="Nenhuma campanha cadastrada." actionLabel="Criar campanha" to="/campanhas/nova" />
+          : <div><div className="divide-y divide-outline-variant">
+              {campaigns.items.map((c) => {
                 const image = mediaUrl(c.banner);
                 const clicksCount = metric(c, ['clicks', 'clicksCount']);
                 return (
@@ -182,7 +181,7 @@ export default function DashboardPage() {
                   </div>
                 );
               })}
-            </div>}
+            </div><InfiniteScrollFooter list={campaigns} /></div>}
       </section>
     </main>
   );
@@ -243,12 +242,6 @@ function publishedLabel(createdAt?: string): string {
   const days = Math.max(0, Math.floor((Date.now() - time) / 86400000));
   if (days === 0) return 'Publicado hoje';
   return `Publicado há ${days} dia${days === 1 ? '' : 's'}`;
-}
-
-function isLast30Days(date?: string): boolean {
-  if (!date) return false;
-  const time = new Date(date).getTime();
-  return !Number.isNaN(time) && Date.now() - time <= 30 * 86400000;
 }
 
 function formatDateRange(start?: string, end?: string): string {

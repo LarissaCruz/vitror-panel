@@ -1,16 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
 import CityListField from '../components/CityListField';
+import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { formatCity, parseCity } from '../lib/locations';
-import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
+import { formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
 import { relationId, useAccess } from '../lib/access';
+import { useCampaignOptions } from '../lib/useCampaignOptions';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
 import { useVehicleOptions } from '../lib/useVehicleOptions';
-import type { Campaign, Listing, Media } from '../lib/types';
+import type { Listing, ListingSummary, Media } from '../lib/types';
+
+const listingKey = (item: Listing) => String(item.documentId ?? item.id);
 
 export default function CatalogPage() {
-  const [items, setItems] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<ListingSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string>('');
   const [search, setSearch] = useState('');
@@ -21,62 +26,64 @@ export default function CatalogPage() {
   const [editBusy, setEditBusy] = useState(false);
   const [editPhotos, setEditPhotos] = useState<Media[]>([]);
   const [editNewPhotos, setEditNewPhotos] = useState<{ file: File; url: string }[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const editPhotoInput = useRef<HTMLInputElement>(null);
-  const { sellers, memberIds, isMine } = useAccess();
+  const { sellersOf } = useAccess();
+  const sellers = sellersOf(relationId(editing?.store));
+  const campaigns = useCampaignOptions({ enabled: !!editing });
   const { brands: vehicleBrands, models: vehicleModels, brandsLoading, modelsLoading } = useVehicleOptions(editing?.kind === 'moto' ? 'moto' : 'car', editForm.brand, editForm.model);
   const setEdit = (k: string, v: string) => setEditForm((f) => ({ ...f, [k]: v }));
-  const isMineListing = (item: Listing) => {
-    const storeId = relationId(item.store);
-    if (storeId) return isMine(storeId);
-    return item.seller?.id !== undefined && memberIds.includes(Number(item.seller.id));
-  };
-  const visibleItems = items.filter(isMineListing);
-  const visibleCampaigns = campaigns.filter((c) => isMine(relationId(c.store)));
 
-  useEffect(() => {
-    campaignsApi.list()
-      .then((res) => setCampaigns(res.data || []))
-      .catch(() => setCampaigns([]));
-  }, []);
+  // Filtro, busca e ordenação são resolvidos no Strapi, que já restringe às lojas do usuário.
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const list = usePaginatedQuery<Listing>(
+    JSON.stringify({ status, search: debouncedSearch }),
+    (page) => listingsApi.list({ page, status: status || undefined, search: debouncedSearch || undefined }),
+    listingKey,
+  );
+  const items = list.items;
 
-  async function load() {
-    try { setLoading(true); setError(null); const res = await listingsApi.list({ status: status || undefined, search: search || undefined }); setItems(res.data || []); }
-    catch (e: any) { setError(e?.message || 'Falha ao carregar anúncios.'); }
-    finally { setLoading(false); }
-  }
-
-  useEffect(() => { load(); }, [status]);
+  const loadSummary = useCallback(
+    () => listingsApi.summary().then(setSummary).catch(() => undefined),
+    [],
+  );
+  useEffect(() => { void loadSummary(); }, [loadSummary]);
 
   const counts = {
-    all: visibleItems.length,
-    published: visibleItems.filter(i => i.status === 'published').length,
-    paused: visibleItems.filter(i => i.status === 'paused').length,
-    sold: visibleItems.filter(i => i.status === 'sold').length,
+    all: summary?.total ?? 0,
+    published: summary?.published ?? 0,
+    paused: summary?.paused ?? 0,
+    sold: summary?.sold ?? 0,
   };
 
+  /** Reflete a alteração na lista já carregada, sem voltar ao início da rolagem. */
+  function syncItem(item: Listing, patch: Partial<Listing>) {
+    if (status && patch.status && patch.status !== status) list.removeItem(listingKey(item));
+    else list.updateItem(listingKey(item), patch);
+    void loadSummary();
+  }
+
   async function setItemStatus(item: Listing, next: Listing['status']) {
-    try { setBusyId(String(item.id)); await listingsApi.update(item.documentId ?? item.id, { status: next }); await load(); }
+    try { setError(null); setBusyId(String(item.id)); await listingsApi.update(item.documentId ?? item.id, { status: next }); syncItem(item, { status: next }); }
     catch (e: any) { setError(e?.message || 'Não foi possível atualizar o anúncio.'); }
     finally { setBusyId(null); }
   }
 
   async function remove(item: Listing) {
     if (!confirm(`Excluir o anúncio "${item.title}"?`)) return;
-    try { setBusyId(String(item.id)); await listingsApi.remove(item.documentId ?? item.id); await load(); }
+    try { setError(null); setBusyId(String(item.id)); await listingsApi.remove(item.documentId ?? item.id); list.removeItem(listingKey(item)); void loadSummary(); }
     catch (e: any) { setError(e?.message || 'Não foi possível excluir o anúncio.'); }
     finally { setBusyId(null); }
   }
 
   async function removeAll() {
-    if (!visibleItems.length) return;
-    const confirmed = confirm(`Excluir TODOS os ${visibleItems.length} anúncio(s) do catálogo?\n\nEsses anúncios serão removidos permanentemente da base de dados e não poderão ser recuperados.`);
+    if (!counts.all) return;
+    const confirmed = confirm(`Excluir TODOS os ${counts.all} anúncio(s) do catálogo?\n\nEsses anúncios serão removidos permanentemente da base de dados e não poderão ser recuperados.`);
     if (!confirmed) return;
     try {
       setDeletingAll(true);
       setError(null);
       const res = await listingsApi.removeAll();
-      await load();
+      await Promise.all([list.refresh(), loadSummary()]);
       if (!res?.data?.deleted) setError('Nenhum anúncio foi excluído.');
     } catch (e: any) {
       setError(e?.message || 'Não foi possível excluir todos os anúncios.');
@@ -108,6 +115,13 @@ export default function CatalogPage() {
       URL.revokeObjectURL(prev[index].url);
       return prev.filter((_, i) => i !== index);
     });
+  }
+
+  // A lista traz só as colunas da tabela; fotos, descrição e vínculos vêm ao abrir a edição.
+  async function openEdit(item: Listing) {
+    try { setError(null); setBusyId(String(item.id)); startEdit((await listingsApi.get(item.documentId ?? item.id)).data); }
+    catch (e: any) { setError(e?.message || 'Não foi possível abrir o anúncio para edição.'); }
+    finally { setBusyId(null); }
   }
 
   function startEdit(item: Listing) {
@@ -159,11 +173,13 @@ export default function CatalogPage() {
         city: formatCity(editForm.city, editForm.uf),
         cities: [formatCity(editForm.city, editForm.uf), ...editForm.cities],
         status: editForm.status,
-        seller: editForm.seller ? Number(editForm.seller) : null,
         campaign: editForm.campaign ? Number(editForm.campaign) : null,
         photos: [...existingIds, ...uploadedIds],
         description: editForm.description || undefined,
       };
+      // Só envia o vendedor quando ele muda, para uma edição comum nunca desfazer o vínculo.
+      const currentSeller = editing.seller?.id !== undefined ? String(editing.seller.id) : '';
+      if (editForm.seller !== currentSeller) payload.seller = editForm.seller ? Number(editForm.seller) : null;
       if (editing.kind === 'land') {
         payload.land = {
           areaM2: editForm.areaM2 ? Number(editForm.areaM2) : undefined,
@@ -183,21 +199,28 @@ export default function CatalogPage() {
         };
       }
       await listingsApi.update(editing.documentId ?? editing.id, payload);
+      syncItem(editing, {
+        title: payload.title,
+        price: payload.price,
+        city: payload.city,
+        cities: payload.cities,
+        status: payload.status,
+        ...(editing.kind === 'land'
+          ? { land: { ...editing.land, ...payload.land } }
+          : { vehicle: { ...editing.vehicle, ...payload.vehicle } }),
+      });
       closeEdit();
-      await load();
     } catch (e: any) { setError(e?.message || 'Não foi possível editar o anúncio.'); }
     finally { setEditBusy(false); }
   }
 
-  const filtered = search ? visibleItems.filter(i => i.title.toLowerCase().includes(search.toLowerCase())) : visibleItems;
-
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl flex flex-col gap-gutter-lg">
-      {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
+      {(error || list.error) && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error || list.error}</div>}
 
       <section className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm flex-wrap" aria-label="Status dos anúncios">
-          <FilterBtn active={status===''} onClick={() => setStatus('')} label={`Todos (${visibleItems.length})`} />
+          <FilterBtn active={status===''} onClick={() => setStatus('')} label={`Todos (${counts.all})`} />
           <FilterBtn active={status==='published'} onClick={() => setStatus('published')} label={`Publicados (${counts.published})`} />
           <FilterBtn active={status==='paused'} onClick={() => setStatus('paused')} label={`Pausados (${counts.paused})`} />
           <FilterBtn active={status==='sold'} onClick={() => setStatus('sold')} label={`Vendidos (${counts.sold})`} />
@@ -205,11 +228,11 @@ export default function CatalogPage() {
 
         <div className="flex items-center gap-gutter-sm">
           <form role="search" className="w-full sm:w-80 flex items-center bg-surface border border-outline-variant rounded-full px-gutter-md py-gutter-xs gap-gutter-sm focus-within:border-primary"
-            onSubmit={(e) => { e.preventDefault(); load(); }}>
+            onSubmit={(e) => { e.preventDefault(); }}>
             <span className="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">search</span>
             <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" aria-label="Buscar no catálogo" placeholder="Buscar título..." className="w-full border-0 bg-transparent p-0 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none" />
           </form>
-          {visibleItems.length > 0 && (
+          {counts.all > 0 && (
             <button
               type="button"
               onClick={removeAll}
@@ -224,8 +247,8 @@ export default function CatalogPage() {
       </section>
 
       <section aria-label="Lista de anúncios" className="bg-surface rounded-xl shadow-sm overflow-hidden">
-        {loading ? <div className="p-gutter-xl font-body text-body-sm text-on-surface-variant">Carregando anúncios...</div>
-          : filtered.length === 0 ? <div className="p-gutter-xl flex flex-col gap-gutter-md items-start">
+        {list.loading || (items.length === 0 && list.hasMore) ? <div className="p-gutter-xl font-body text-body-sm text-on-surface-variant">Carregando anúncios...</div>
+          : items.length === 0 ? <div className="p-gutter-xl flex flex-col gap-gutter-md items-start">
               <p className="font-body text-body-sm text-on-surface-variant">Nenhum anúncio encontrado. Cadastre o primeiro para aparecer aqui.</p>
               {/* <div className="flex gap-gutter-sm flex-wrap">
                 <Link to="/anuncios/novo" className="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md">Cadastrar veículo</Link>
@@ -246,7 +269,7 @@ export default function CatalogPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {filtered.map((item) => (
+                {items.map((item) => (
                   <tr key={String(item.id)} className="hover:bg-background transition-colors">
                     <td className="px-gutter-lg py-gutter-md">
                       <div>
@@ -263,7 +286,7 @@ export default function CatalogPage() {
                     <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-variant">{item.cities?.length ? item.cities.join(' · ') : item.city}</td>
                     <td className="px-gutter-lg py-gutter-md text-right">
                       <div className="inline-flex items-center gap-gutter-xs flex-wrap justify-end">
-                        <ActionBtn disabled={busyId===String(item.id)} onClick={() => startEdit(item)} label="Editar" />
+                        <ActionBtn disabled={busyId===String(item.id)} onClick={() => openEdit(item)} label="Editar" />
                         {item.status !== 'published' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'published')} label="Publicar" />}
                         {item.status !== 'paused' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'paused')} label="Pausar" muted />}
                         {item.status !== 'sold' && <ActionBtn disabled={busyId===String(item.id)} onClick={() => setItemStatus(item, 'sold')} label="Vendido" muted />}
@@ -275,6 +298,7 @@ export default function CatalogPage() {
               </tbody>
             </table>
           </div>}
+        <InfiniteScrollFooter list={list} />
       </section>
 
       {editing && (
@@ -310,13 +334,16 @@ export default function CatalogPage() {
               <Field label="Vendedor responsável">
                 <select value={editForm.seller} onChange={(e) => setEdit('seller', e.target.value)} className={inputCls}>
                   <option value="">Sem vendedor (atendimento geral)</option>
+                  {editing.seller && !sellers.some((s) => s.id === Number(editing.seller?.id)) && (
+                    <option value={String(editing.seller.id)}>{sellerLabel({ ...editing.seller, id: Number(editing.seller.id) })}</option>
+                  )}
                   {sellers.map((s) => <option key={String(s.id)} value={String(s.id)}>{sellerLabel(s)}</option>)}
                 </select>
               </Field>
               <Field label="Campanha vinculada (opcional)">
                 <select value={editForm.campaign} onChange={(e) => setEdit('campaign', e.target.value)} className={inputCls}>
                   <option value="">Sem campanha</option>
-                  {visibleCampaigns.map((c) => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
+                  {campaigns.map((c) => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}
                 </select>
               </Field>
               <div className="md:col-span-2"><Field label="Descrição"><textarea rows={3} value={editForm.description} onChange={(e) => setEdit('description', e.target.value)} className={inputCls} /></Field></div>

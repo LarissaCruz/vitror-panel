@@ -71,6 +71,8 @@ export type Listing = {
   description?: string;
   featured?: boolean;
   status?: 'published' | 'paused' | 'sold';
+  views?: number;
+  clicks?: number;
   photos?: Media[] | Media;
   vehicle?: VehicleDetails | null;
   land?: LandDetails | null;
@@ -132,9 +134,24 @@ export type TeamCandidate = {
   storeName?: string;
 };
 
+export type Pagination = { page: number; pageSize: number; pageCount: number; total: number };
+
 export type TeamList = {
   data: TeamMember[];
-  meta?: { candidates?: TeamCandidate[]; lookup?: TeamCandidate };
+  meta?: { candidates?: TeamCandidate[]; lookup?: TeamCandidate; activeTotal?: number; pagination?: Pagination };
+};
+
+/** Totais dos anúncios das lojas acessíveis, calculados no backend. */
+export type ListingSummary = {
+  total: number;
+  published: number;
+  paused: number;
+  sold: number;
+  publishedLast30Days: number;
+  views: number;
+  clicks: number;
+  favorites: number;
+  withFavorites: number;
 };
 
 export type Campaign = {
@@ -147,6 +164,7 @@ export type Campaign = {
   startDate?: string;
   endDate?: string;
   status?: 'draft' | 'active' | 'finished';
+  clicks?: number;
   banner?: Media;
   store?: Store | { id: ID; name?: string } | null;
   createdAt?: string;

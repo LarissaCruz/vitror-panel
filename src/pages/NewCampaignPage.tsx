@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, formatBRL, statusLabel, statusTone } from '../lib/services';
-import { relationId, useAccess } from '../lib/access';
+import { useAccess } from '../lib/access';
+import { usePaginatedQuery } from '../lib/usePaginatedQuery';
 import type { Campaign } from '../lib/types';
 
 const empty = {
@@ -16,11 +18,13 @@ const empty = {
   store: '',
 };
 
+const campaignKey = (item: Campaign) => String(item.documentId ?? item.id);
+
 export default function NewCampaignPage() {
-  const { stores, isMine } = useAccess();
-  const [items, setItems] = useState<Campaign[]>([]);
+  const { stores } = useAccess();
+  const list = usePaginatedQuery<Campaign>('campaigns', (page) => campaignsApi.list({ page }), campaignKey);
+  const items = list.items;
   const [form, setForm] = useState(empty);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -30,25 +34,9 @@ export default function NewCampaignPage() {
   const bannerInput = useRef<HTMLInputElement>(null);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
-  async function load() {
-    try {
-      setLoading(true);
-      const c = await campaignsApi.list();
-      setItems(c.data || []);
-    } catch (e: any) {
-      setError(e?.message || 'Falha ao carregar campanhas.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { load(); }, []);
-
   useEffect(() => {
     if (!form.store && stores[0]) setForm((f) => ({ ...f, store: String(stores[0].id) }));
   }, [stores]);
-
-  const visibleItems = items.filter((c) => isMine(relationId(c.store)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,7 +61,7 @@ export default function NewCampaignPage() {
       setForm(empty);
       clearBanner();
       setNotice('Campanha cadastrada com sucesso.');
-      await load();
+      await list.refresh();
     } catch (e: any) {
       setError(e?.message || 'Falha ao cadastrar campanha.');
     } finally {
@@ -97,13 +85,13 @@ export default function NewCampaignPage() {
 
   async function remove(item: Campaign) {
     if (!confirm(`Excluir a campanha "${item.name}"?`)) return;
-    try { setBusyId(String(item.id)); await campaignsApi.remove(item.documentId ?? item.id); await load(); }
+    try { setBusyId(String(item.id)); await campaignsApi.remove(item.documentId ?? item.id); list.removeItem(campaignKey(item)); }
     catch (e: any) { setError(e?.message || 'Falha ao excluir campanha.'); }
     finally { setBusyId(null); }
   }
 
   async function setStatus(item: Campaign, status: Campaign['status']) {
-    try { setBusyId(String(item.id)); await campaignsApi.update(item.documentId ?? item.id, { status }); await load(); }
+    try { setBusyId(String(item.id)); await campaignsApi.update(item.documentId ?? item.id, { status }); list.updateItem(campaignKey(item), { status }); }
     catch (e: any) { setError(e?.message || 'Falha ao atualizar campanha.'); }
     finally { setBusyId(null); }
   }
@@ -111,7 +99,7 @@ export default function NewCampaignPage() {
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
       <div className="xl:col-span-2 flex flex-col gap-gutter-lg">
-        {error && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error}</div>}
+        {(error || list.error) && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{error || list.error}</div>}
         {notice && <div className="rounded-lg border border-success/20 bg-success-container px-4 py-3 text-on-success-container font-body text-body-sm">{notice}</div>}
         {stores.length === 0 && (
           <div className="rounded-lg border border-warning/20 bg-warning-container px-4 py-3 text-on-warning-container font-body text-body-sm flex items-center justify-between gap-gutter-md flex-wrap">
@@ -194,12 +182,12 @@ export default function NewCampaignPage() {
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-md">
             <h2 className="font-title text-title-md text-on-surface">Campanhas cadastradas</h2>
-            <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{visibleItems.length} total</span>
+            <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{list.total} total</span>
           </div>
-          {loading ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
-            : visibleItems.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">Nenhuma campanha cadastrada ainda.</p>
+          {list.loading || (items.length === 0 && list.hasMore) ? <p className="font-body text-body-sm text-on-surface-variant">Carregando...</p>
+            : items.length === 0 ? <p className="font-body text-body-sm text-on-surface-variant">Nenhuma campanha cadastrada ainda.</p>
             : <div className="divide-y divide-outline-variant">
-                {visibleItems.map((c) => (
+                {items.map((c) => (
                   <div key={String(c.id)} className="py-gutter-md flex items-center justify-between gap-gutter-md flex-wrap">
                     <div className="min-w-0">
                       <div className="flex items-center gap-gutter-sm flex-wrap">
@@ -222,6 +210,7 @@ export default function NewCampaignPage() {
                   </div>
                 ))}
               </div>}
+          <InfiniteScrollFooter list={list} />
         </section>
       </div>
 
