@@ -9,7 +9,7 @@ import type { InstagramStatus, Store } from '../lib/types';
 
 type Media = { id?: number; url?: string } | null;
 
-const empty = { name: '', category: 'vehicles' as 'vehicles' | 'land', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', verified: false, official: false };
+const empty = { name: '', category: 'vehicles' as 'vehicles' | 'land', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', active: true, verified: false, official: false };
 const emptySeller = { username: '', email: '', password: '' };
 
 function mediaUrl(url?: string) {
@@ -64,7 +64,7 @@ export default function StoreTeamPage() {
   function fill(s: Store) {
     releasePreview(avatarPreview); releasePreview(coverPreview);
     const location = parseCity(s.city);
-    setForm({ name: s.name || '', category: s.category || 'vehicles', subtitle: s.subtitle || '', description: s.description || '', city: location.city, uf: location.uf, address: s.address || '', whatsapp: s.whatsapp || '', creci: s.creci || '', verified: !!s.verified, official: !!s.official });
+    setForm({ name: s.name || '', category: s.category || 'vehicles', subtitle: s.subtitle || '', description: s.description || '', city: location.city, uf: location.uf, address: s.address || '', whatsapp: s.whatsapp || '', creci: s.creci || '', active: s.active !== false, verified: !!s.verified, official: !!s.official });
     setAvatar(s.avatar || null);
     setCover(s.cover || null);
     setAvatarFile(null); setCoverFile(null);
@@ -288,6 +288,28 @@ export default function StoreTeamPage() {
             </div>
             <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.verified} onChange={e => set('verified', e.target.checked)} className="accent-primary" />Loja verificada</label>
             <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.official} onChange={e => set('official', e.target.checked)} className="accent-primary" />Loja oficial</label>
+            <div className="md:col-span-2 rounded-lg border border-outline-variant bg-background px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
+              <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}>
+                <input
+                  type="checkbox"
+                  disabled={!canManageTeam}
+                  checked={!form.active}
+                  onChange={e => {
+                    const nextActive = !e.target.checked;
+                    if (!nextActive && selectedId && !confirm(`Desativar a loja "${form.name || selectedStore?.name || ''}"? A loja e o catálogo deixarão de aparecer no app mobile.`)) {
+                      e.target.checked = false;
+                      return;
+                    }
+                    set('active', nextActive);
+                  }}
+                  className="accent-error"
+                />
+                Desativar loja
+              </label>
+              <span className="font-label text-label-sm text-on-surface-variant">
+                Quando desativada, a loja, seus anúncios e o contato do catálogo ficam ocultos no app mobile. Os dados não são excluídos e a loja pode ser reativada a qualquer momento.
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-gutter-sm justify-between flex-wrap">
@@ -413,7 +435,10 @@ export default function StoreTeamPage() {
               <div className="w-14 h-14 rounded-full border-2 border-surface shadow-sm bg-primary-container text-primary flex items-center justify-center font-title text-title-md overflow-hidden">
                 {avatarSrc ? <img src={avatarSrc} alt="Perfil da loja" className="w-full h-full object-cover" /> : (form.name || 'L').slice(0, 1).toUpperCase()}
               </div>
-              <span className="px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">{form.category === 'land' ? 'Imóveis' : 'Veículos'}</span>
+              <div className="flex items-center gap-gutter-xs">
+                {!form.active && <span className="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Desativada</span>}
+                <span className="px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">{form.category === 'land' ? 'Imóveis' : 'Veículos'}</span>
+              </div>
             </div>
             <div>
               <div className="flex items-center gap-gutter-xs">

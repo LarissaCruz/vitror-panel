@@ -25,6 +25,10 @@ export const listingsApi = {
   create: (data: Partial<Listing>) => api.post<StrapiOne<Listing>>('/api/listings', { data }),
   update: (id: string | number, data: Partial<Listing>) => api.put<StrapiOne<Listing>>('/api/listings/' + id, { data }),
   remove: (id: string | number) => api.del<StrapiOne<Listing>>('/api/listings/' + id),
+  removeAll: (storeId?: string | number) =>
+    api.del<StrapiOne<{ deleted: number }>>(
+      '/api/listings' + (storeId !== undefined ? '?store=' + encodeURIComponent(String(storeId)) : ''),
+    ),
 };
 
 export const campaignsApi = {

@@ -15,6 +15,7 @@ export default function CatalogPage() {
   const [status, setStatus] = useState<string>('');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [editing, setEditing] = useState<Listing | null>(null);
   const [editForm, setEditForm] = useState(emptyEdit);
   const [editBusy, setEditBusy] = useState(false);
@@ -65,6 +66,23 @@ export default function CatalogPage() {
     try { setBusyId(String(item.id)); await listingsApi.remove(item.documentId ?? item.id); await load(); }
     catch (e: any) { setError(e?.message || 'Não foi possível excluir o anúncio.'); }
     finally { setBusyId(null); }
+  }
+
+  async function removeAll() {
+    if (!visibleItems.length) return;
+    const confirmed = confirm(`Excluir TODOS os ${visibleItems.length} anúncio(s) do catálogo?\n\nEsses anúncios serão removidos permanentemente da base de dados e não poderão ser recuperados.`);
+    if (!confirmed) return;
+    try {
+      setDeletingAll(true);
+      setError(null);
+      const res = await listingsApi.removeAll();
+      await load();
+      if (!res?.data?.deleted) setError('Nenhum anúncio foi excluído.');
+    } catch (e: any) {
+      setError(e?.message || 'Não foi possível excluir todos os anúncios.');
+    } finally {
+      setDeletingAll(false);
+    }
   }
 
   function clearNewPhotos() {
@@ -191,6 +209,16 @@ export default function CatalogPage() {
             <span className="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">search</span>
             <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" aria-label="Buscar no catálogo" placeholder="Buscar título..." className="w-full border-0 bg-transparent p-0 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none" />
           </form>
+          {visibleItems.length > 0 && (
+            <button
+              type="button"
+              onClick={removeAll}
+              disabled={deletingAll}
+              className="px-gutter-md py-gutter-sm rounded-full border border-error text-error font-label text-label-md whitespace-nowrap hover:bg-error-container disabled:opacity-50"
+            >
+              {deletingAll ? 'Excluindo...' : 'Excluir todos'}
+            </button>
+          )}
           <Link to="/anuncios/novo" className="px-gutter-md py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md whitespace-nowrap">Novo anúncio</Link>
         </div>
       </section>

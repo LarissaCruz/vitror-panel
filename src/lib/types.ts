@@ -14,6 +14,7 @@ export type Store = {
   description?: string;
   city: string;
   address?: string;
+  active?: boolean;
   verified?: boolean;
   official?: boolean;
   whatsapp: string;
