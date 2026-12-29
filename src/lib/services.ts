@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { AiVehicleSuggestion, AssistantReply, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, SiteImportJob, SiteImportKind, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, AssistantReply, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, Media, SiteImportJob, SiteImportKind, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 /** Registros por página no carregamento incremental das listas. */
 export const PAGE_SIZE = 30;
@@ -172,4 +172,13 @@ export function statusTone(status?: string) {
   if (status === 'paused' || status === 'draft') return 'bg-warning-container text-on-warning-container';
   if (status === 'sold' || status === 'finished') return 'bg-surface-variant text-on-surface-variant';
   return 'bg-primary-container text-on-primary-container';
+}
+
+/** URL de exibição de uma mídia do Strapi (versão pequena quando existir). */
+export function mediaUrl(media?: Media | Media[] | null): string | null {
+  const item = Array.isArray(media) ? media[0] : media;
+  if (!item) return null;
+  const raw = item.formats?.small?.url || item.formats?.thumbnail?.url || item.url;
+  if (!raw) return null;
+  return /^https?:\/\//.test(raw) ? raw : api.base + raw;
 }

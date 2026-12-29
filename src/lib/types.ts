@@ -167,6 +167,8 @@ export type Campaign = {
   status?: 'draft' | 'active' | 'finished';
   clicks?: number;
   banner?: Media;
+  /** Cor de fundo do banner (#RRGGBB). Vazia quando a imagem enviada já é a arte pronta. */
+  bannerColor?: string | null;
   store?: Store | { id: ID; name?: string } | null;
   createdAt?: string;
   updatedAt?: string;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import CampaignBanner from '../components/CampaignBanner';
 import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { api, type UploadedFile } from '../lib/api';
-import { campaignsApi, formatBRL, statusLabel, statusTone } from '../lib/services';
+import { campaignsApi, formatBRL, mediaUrl, statusLabel, statusTone } from '../lib/services';
 import { useAccess } from '../lib/access';
 import { usePaginatedQuery } from '../lib/usePaginatedQuery';
 import { useDataChanged } from '../lib/dataEvents';
@@ -17,7 +18,21 @@ const empty = {
   endDate: '',
   status: 'active' as 'draft' | 'active' | 'finished',
   store: '',
+  /** Vazio = a imagem enviada já é a arte pronta. */
+  bannerColor: '#173B57',
 };
+
+const BANNER_COLORS = [
+  { value: '#173B57', label: 'Marinho' },
+  { value: '#0F5FA6', label: 'Azul' },
+  { value: '#A8141A', label: 'Vermelho' },
+  { value: '#6B1230', label: 'Vinho' },
+  { value: '#0B5A2B', label: 'Verde' },
+  { value: '#5B2A86', label: 'Roxo' },
+  { value: '#F39A45', label: 'Laranja' },
+  { value: '#FFD23F', label: 'Amarelo' },
+  { value: '#111214', label: 'Preto' },
+];
 
 const campaignKey = (item: Campaign) => String(item.documentId ?? item.id);
 
@@ -35,6 +50,9 @@ export default function NewCampaignPage() {
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const selectedStore = stores.find((s) => String(s.id) === String(form.store));
+  const customColor = !!form.bannerColor && !BANNER_COLORS.some((c) => c.value === form.bannerColor);
 
   useEffect(() => {
     if (!form.store && stores[0]) setForm((f) => ({ ...f, store: String(stores[0].id) }));
@@ -59,8 +77,9 @@ export default function NewCampaignPage() {
         status: form.status,
         store: form.store ? Number(form.store) : undefined,
         banner: bannerId,
+        bannerColor: form.bannerColor || undefined,
       } as any);
-      setForm(empty);
+      setForm({ ...empty, store: form.store });
       clearBanner();
       setNotice('Campanha cadastrada com sucesso.');
       await list.refresh();
@@ -153,8 +172,28 @@ export default function NewCampaignPage() {
                 {stores.map((s) => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}
               </select>
             </Field>
+            <fieldset className="md:col-span-2 min-w-0 flex flex-col gap-gutter-sm">
+              <legend className="font-label text-label-md text-on-surface mb-gutter-xs">Cor do banner</legend>
+              <div className="flex flex-wrap items-center gap-3">
+                {BANNER_COLORS.map((c) => (
+                  <label key={c.value} title={c.label} className="relative cursor-pointer">
+                    <input type="radio" name="bannerColor" aria-label={c.label} checked={form.bannerColor === c.value} onChange={() => set('bannerColor', c.value)} className="peer sr-only" />
+                    <span className={swatchCls} style={{ backgroundColor: c.value }} />
+                  </label>
+                ))}
+                <label className={`relative inline-flex items-center gap-gutter-xs h-10 px-gutter-md rounded-full border cursor-pointer font-label text-label-sm text-on-surface focus-within:ring-2 focus-within:ring-primary ${customColor ? 'border-primary bg-primary-container' : 'border-outline-variant'}`}>
+                  <span className="w-5 h-5 rounded-full border border-black/15" style={{ background: customColor ? form.bannerColor : 'conic-gradient(#e33,#f90,#ee0,#3b3,#39f,#93f,#e33)' }} />
+                  Outra cor
+                  <input type="color" aria-label="Escolher outra cor" value={form.bannerColor || empty.bannerColor} onChange={(e) => set('bannerColor', e.target.value.toUpperCase())} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                </label>
+              </div>
+              <label className="inline-flex items-center gap-gutter-sm font-body text-body-sm text-on-surface cursor-pointer w-fit">
+                <input type="checkbox" checked={!form.bannerColor} onChange={(e) => set('bannerColor', e.target.checked ? '' : empty.bannerColor)} className="w-4 h-4 accent-primary" />
+                Minha imagem já é o banner pronto (usar sem cor nem texto)
+              </label>
+            </fieldset>
             <div className="md:col-span-2 flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-on-surface">Banner da campanha</span>
+              <span className="font-label text-label-md text-on-surface">{form.bannerColor ? 'Foto do banner' : 'Banner da campanha'}</span>
               <div className="flex flex-col sm:flex-row gap-gutter-md items-start">
                 <div className="relative aspect-video w-full sm:w-64 rounded-lg overflow-hidden border-2 border-dashed border-outline-variant bg-background flex items-center justify-center">
                   {bannerPreview
@@ -219,21 +258,14 @@ export default function NewCampaignPage() {
       <aside className="flex flex-col gap-gutter-md">
         <h2 className="font-title text-title-md text-on-surface">Prévia da campanha</h2>
         <div className="bg-surface rounded-xl p-gutter-md shadow-sm flex flex-col gap-gutter-md">
-          <div className="relative aspect-[16/9] rounded-lg overflow-hidden bg-primary p-gutter-md flex flex-col justify-between">
-            {bannerPreview && <img src={bannerPreview} alt="Banner da campanha" className="absolute inset-0 w-full h-full object-cover" />}
-            <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/60 to-primary/20" />
-            <div className="relative flex items-center justify-between gap-gutter-xs">
-              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-surface text-on-surface font-label text-label-sm shadow-sm">
-                <span className="material-symbols-outlined text-label-sm text-secondary" aria-hidden="true">storefront</span>
-                {stores.find(s => String(s.id) === String(form.store))?.name || 'Sua loja'}
-              </span>
-              <span className="px-gutter-sm py-0.5 rounded-full bg-accent text-on-accent font-label text-label-sm">{statusLabel(form.status)}</span>
-            </div>
-            <div className="relative">
-              <p className="font-title text-title-md text-on-primary">{form.name || 'Nome da campanha'}</p>
-              <p className="font-label text-label-sm text-on-primary/90">{form.objective || 'A chamada promocional aparecerá aqui.'}</p>
-            </div>
-          </div>
+          <CampaignBanner
+            name={form.name || 'Nome da campanha'}
+            offer={form.objective}
+            color={form.bannerColor}
+            image={bannerPreview}
+            storeName={selectedStore?.name || 'Sua loja'}
+            storeLogo={mediaUrl(selectedStore?.avatar)}
+          />
           <div className="flex items-center justify-between text-on-surface-variant px-gutter-xs gap-gutter-sm flex-wrap">
             <span className="font-label text-label-sm tabular-nums">
               {form.startDate || 'Início'} {form.endDate ? `a ${form.endDate}` : ''}
@@ -261,3 +293,4 @@ function ActionBtn({ onClick, label, muted, danger, disabled }: { onClick: () =>
   return <button type="button" disabled={disabled} onClick={onClick} className={`px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md disabled:opacity-50 ${cls}`}>{label}</button>;
 }
 const inputCls = "w-full rounded-DEFAULT border border-outline-variant bg-background px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:bg-surface focus:outline-none";
+const swatchCls = "block w-10 h-10 rounded-full border border-black/15 ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-checked:ring-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary";

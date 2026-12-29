@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
-import { api } from '../lib/api';
-import { campaignsApi, formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
+import { campaignsApi, formatBRL, listingsApi, mediaUrl, statusLabel, statusTone } from '../lib/services';
 import { usePaginatedQuery } from '../lib/usePaginatedQuery';
-import type { Campaign, Listing, ListingSummary, Media } from '../lib/types';
+import type { Campaign, Listing, ListingSummary } from '../lib/types';
 
 export default function DashboardPage() {
   const [summary, setSummary] = useState<ListingSummary | null>(null);
@@ -211,14 +210,6 @@ function Empty({ text, actionLabel, to }: { text: string; actionLabel: string; t
       <Link to={to} className="px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md">{actionLabel}</Link>
     </div>
   );
-}
-
-function mediaUrl(media?: Media | Media[] | null): string | null {
-  const item = Array.isArray(media) ? media[0] : media;
-  if (!item) return null;
-  const raw = item.formats?.small?.url || item.formats?.thumbnail?.url || item.url;
-  if (!raw) return null;
-  return /^https?:\/\//.test(raw) ? raw : api.base + raw;
 }
 
 function metric(item: unknown, keys: string[]): number {
