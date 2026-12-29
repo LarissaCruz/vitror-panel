@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
-import { isLandCategory, useAccess } from '../lib/access';
+import { useAccess } from '../lib/access';
 import { notifyDataChanged } from '../lib/dataEvents';
 import { assistantApi, campaignsApi, formatBRL, listingsApi } from '../lib/services';
 import type { CampaignDraft, LandDetails, ListingDraft, SiteImportJob, SiteImportKind, VehicleDetails } from '../lib/types';
@@ -121,7 +121,7 @@ export function CampaignDraftCard({ draft, photos, onChange, onPhotos, onSaved, 
 }
 
 export function SiteImportCard({ initial, onFinished }: { initial: SiteImportJob; onFinished: (message: string) => void }) {
-  const { stores } = useAccess();
+  const { stores, sectionByKey } = useAccess();
   const { saving, error, run } = useSave();
   const [job, setJob] = useState(initial);
   const [lost, setLost] = useState(false);
@@ -163,7 +163,7 @@ export function SiteImportCard({ initial, onFinished }: { initial: SiteImportJob
   }, [job.status]);
 
   const storeId = store ?? job.suggestedStore ?? Number(stores[0]?.id);
-  const isLandStore = isLandCategory(stores.find((item) => Number(item.id) === storeId));
+  const storeCategory = stores.find((item) => Number(item.id) === storeId)?.category;
   const none = { car: 0, moto: 0, land: 0 };
   const found = job.kinds[String(storeId)] ?? none;
   const fresh = job.fresh[String(storeId)] ?? none;
@@ -199,7 +199,7 @@ export function SiteImportCard({ initial, onFinished }: { initial: SiteImportJob
           ))}
           {ignored > 0 && (
             <p className="font-label text-label-sm text-on-surface-variant">
-              {ignored} ignorado(s): esta loja é da categoria {isLandStore ? 'Imóveis / Terrenos' : 'Veículos'}.
+              {ignored} ignorado(s): esta loja é da categoria {sectionByKey(storeCategory)?.name}.
             </p>
           )}
           {job.samples.length > 0 && (
@@ -276,7 +276,7 @@ function Card({ title, icon, onSubmit, children }: { title: string; icon: string
 /** `land` limita às lojas da categoria do anúncio. */
 function StoreField({ value, land, onChange }: { value?: number; land?: boolean; onChange: (id: number) => void }) {
   const access = useAccess();
-  const stores = access.stores.filter((item) => land === undefined || isLandCategory(item) === land);
+  const stores = access.stores.filter((item) => land === undefined || (item.category || 'vehicles') === (land ? 'land' : 'vehicles'));
   if (stores.length < 2) return null;
   return (
     <Field label="Loja">

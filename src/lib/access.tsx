@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getUser } from './auth';
 import { accessApi, storesApi } from './services';
 import { PANEL_PERMISSIONS, type PanelPermission } from './permissions';
+import { DEFAULT_SECTIONS, fetchStoreSections, type StoreSection } from './storeSections';
 import type { Store } from './types';
 
 export type StoreMember = { id: number; name?: string; username?: string; email?: string };
@@ -41,6 +42,9 @@ export function relationId(value: unknown): string | null {
 }
 
 type AccessContextValue = {
+  /** Categorias de loja: as ativas e as desativadas que ainda têm loja. */
+  sections: StoreSection[];
+  sectionByKey: (key: string | null | undefined) => StoreSection | undefined;
   stores: Store[];
   storeIds: string[];
   sellers: StoreMember[];
@@ -65,18 +69,24 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   const [stores, setStores] = useState<Store[]>([]);
   const [permissions, setPermissions] = useState<PanelPermission[]>([]);
   const [ownedStoreIds, setOwnedStoreIds] = useState<string[]>([]);
+  const [sections, setSections] = useState<StoreSection[]>(DEFAULT_SECTIONS);
   const [loading, setLoading] = useState(true);
+  const loadedUser = useRef<number | string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!user?.id) {
+      loadedUser.current = null;
       setStores([]);
       setPermissions([]);
       setOwnedStoreIds([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    // Só na primeira carga: depois de salvar, atualiza sem desmontar a tela aberta.
+    if (loadedUser.current !== user.id) setLoading(true);
+    // Se falhar, Veículos e Imóveis continuam disponíveis.
+    const sectionsReady = fetchStoreSections().then(setSections).catch(() => undefined);
     let loadedStores: Store[] = [];
     try {
       // O backend já limita as lojas ao dono ou aos funcionários vinculados.
@@ -102,11 +112,15 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
       setOwnedStoreIds(owned);
       setPermissions(owned.length ? [...PANEL_PERMISSIONS] : []);
     } finally {
+      await sectionsReady;
+      loadedUser.current = user.id;
       setLoading(false);
     }
   }, [user?.id]);
 
   useEffect(() => { reload(); }, [reload]);
+
+  const sectionByKey = useCallback((key: string | null | undefined) => sections.find((section) => section.key === (key || 'vehicles')), [sections]);
 
   const storeIds = useMemo(() => stores.map((store) => String(store.id)), [stores]);
 
@@ -138,6 +152,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   const can = useCallback((permission: PanelPermission) => permissions.includes(permission), [permissions]);
 
   const value: AccessContextValue = {
+    sections,
+    sectionByKey,
     stores,
     storeIds,
     sellers,

@@ -6,16 +6,21 @@ import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { listingsApi } from '../lib/services';
 import { useCampaignOptions } from '../lib/useCampaignOptions';
-import { isLandCategory, useAccess } from '../lib/access';
+import ListingTypePicker from '../components/ListingTypePicker';
+import SectionFields from '../components/SectionFields';
+import { useAccess } from '../lib/access';
+import { newListingPath, type ExtraValues } from '../lib/storeSections';
 import { useVehicleOptions } from '../lib/useVehicleOptions';
 import { fileToCompressedDataUrl } from '../lib/image';
 import type { AiVehicleSuggestion } from '../lib/types';
 
 export default function NewListingPage() {
   const nav = useNavigate();
-  const { stores: allStores, sellersOf, loading: accessLoading } = useAccess();
+  const { stores: allStores, sellersOf, sectionByKey, loading: accessLoading } = useAccess();
   // O tipo do anúncio segue a categoria da loja: aqui só entram lojas de veículos.
-  const stores = useMemo(() => allStores.filter((store) => !isLandCategory(store)), [allStores]);
+  const stores = useMemo(() => allStores.filter((store) => (store.category || 'vehicles') === 'vehicles'), [allStores]);
+  const section = sectionByKey('vehicles');
+  const [extras, setExtras] = useState<ExtraValues>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +104,7 @@ export default function NewListingPage() {
         seller: form.seller ? Number(form.seller) : undefined,
         campaign: form.campaign ? Number(form.campaign) : undefined,
         photos: photoIds,
+        extras: section?.fields.length ? extras : undefined,
         vehicle: {
           brand: form.brand || undefined,
           model: form.model || undefined,
@@ -115,7 +121,7 @@ export default function NewListingPage() {
     finally { setLoading(false); }
   }
 
-  if (!accessLoading && allStores.length > 0 && stores.length === 0) return <Navigate to="/anuncios/novo-terreno" replace />;
+  if (!accessLoading && allStores.length > 0 && stores.length === 0) return <Navigate to={newListingPath(allStores[0].category)} replace />;
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
@@ -128,18 +134,7 @@ export default function NewListingPage() {
           </div>
         )}
 
-        {stores.length < allStores.length && (
-        <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Tipo de anúncio</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <TypeBtn active={true} icon="directions_car" title="Veículo" desc="Carros, SUVs, motos e utilitários" onClick={() => set('kind', 'car')} />
-            <Link to="/anuncios/novo-terreno" className="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-background border border-outline-variant text-on-surface text-left hover:bg-surface-variant transition-colors">
-              <span className="w-10 h-10 rounded-DEFAULT bg-surface text-secondary flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-title-md" aria-hidden="true">landscape</span></span>
-              <div><p className="font-label text-label-lg">Imóvel ou terreno</p><p className="font-label text-label-sm text-on-surface-variant">Casas, apartamentos, terrenos e pontos comerciais</p></div>
-            </Link>
-          </div>
-        </section>
-        )}
+        <ListingTypePicker current="vehicles" />
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <div className="flex items-start justify-between gap-gutter-md flex-wrap">
@@ -240,6 +235,7 @@ export default function NewListingPage() {
                 <option>Novo</option><option>Seminovo / Usado</option>
               </select>
             </Field>
+            <SectionFields section={section} values={extras} onChange={setExtras} />
             <CityListField
               city={form.city}
               uf={form.uf}
@@ -314,12 +310,6 @@ function Suggestion({ label, value }: { label: string; value?: string }) {
       <span className="font-label text-label-md text-on-surface">{value || '—'}</span>
     </div>
   );
-}
-function TypeBtn({ active, icon, title, desc, onClick }: { active: boolean; icon: string; title: string; desc: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-pressed={active} className={`flex items-center gap-gutter-md p-gutter-md rounded-lg text-left transition-colors ${active ? 'bg-primary-container border-2 border-primary text-on-primary-container' : 'bg-background border border-outline-variant text-on-surface hover:bg-surface-variant'}`}>
-    <span className={`w-10 h-10 rounded-DEFAULT flex items-center justify-center shrink-0 ${active ? 'bg-primary text-on-primary' : 'bg-surface text-secondary'}`}><span className="material-symbols-outlined text-title-md" aria-hidden="true">{icon}</span></span>
-    <div><p className="font-label text-label-lg">{title}</p><p className="font-label text-label-sm opacity-80">{desc}</p></div>
-  </button>;
 }
 const inputCls = "w-full rounded-DEFAULT border border-outline-variant bg-background px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:bg-surface focus:outline-none";
 

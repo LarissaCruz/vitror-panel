@@ -13,6 +13,7 @@ import TermsPage from './pages/TermsPage';
 import DeleteAccountPage from './pages/DeleteAccountPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
+import NewItemPage from './pages/NewItemPage';
 import SectionsPage from './pages/SectionsPage';
 import RequirePermission from './components/RequirePermission';
 import { AccessProvider, useAccess } from './lib/access';
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/catalogo" element={<RequirePermission permission="catalog"><CatalogPage /></RequirePermission>} />
           <Route path="/anuncios/novo" element={<RequirePermission permission="listing:create"><NewListingPage /></RequirePermission>} />
           <Route path="/anuncios/novo-terreno" element={<RequirePermission permission="listing:create"><NewLandPage /></RequirePermission>} />
+          <Route path="/anuncios/novo/:section" element={<RequirePermission permission="listing:create"><NewItemPage /></RequirePermission>} />
           <Route path="/vitrine-equipe" element={<RequirePermission permission="store" allowWhenNoStore><StoreTeamPage /></RequirePermission>} />
           <Route path="/campanhas/nova" element={<RequirePermission permission="campaigns"><NewCampaignPage /></RequirePermission>} />
           <Route path="/equipe" element={<RequirePermission permission="team"><TeamPage /></RequirePermission>} />

@@ -9,7 +9,7 @@ import type { InstagramStatus, Store } from '../lib/types';
 
 type Media = { id?: number; url?: string } | null;
 
-const empty = { name: '', category: 'vehicles' as 'vehicles' | 'land', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', active: true, verified: false, official: false };
+const empty = { name: '', category: 'vehicles', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', active: true, verified: false, official: false };
 const emptySeller = { username: '', email: '', password: '' };
 
 function mediaUrl(url?: string) {
@@ -22,7 +22,7 @@ function releasePreview(url: string | null) {
 }
 
 export default function StoreTeamPage() {
-  const { stores, loading, reload, error: accessError, ownedStoreIds, isStoreOwner } = useAccess();
+  const { stores, sections, sectionByKey, loading, reload, error: accessError, ownedStoreIds, isStoreOwner } = useAccess();
   const me = getUser();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -278,13 +278,13 @@ export default function StoreTeamPage() {
             <Field label="Nome da loja *"><input required value={form.name} onChange={e => set('name', e.target.value)} className={inputCls} placeholder="Auto Center" /></Field>
             <Field label="Categoria *">
               <select value={form.category} onChange={e => set('category', e.target.value)} className={inputCls}>
-                <option value="vehicles">Veículos</option><option value="land">Imóveis / Terrenos</option>
+                {sections.filter((section) => section.active || section.key === form.category).map((section) => <option key={section.key} value={section.key}>{section.name}{section.active ? '' : ' (desativada)'}</option>)}
               </select>
             </Field>
             <Field label="Subtítulo"><input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} className={inputCls} placeholder="Concessionária multimarcas" /></Field>
             <CityUfFields city={form.city} uf={form.uf} onChange={({ city, uf }) => setForm((f) => ({ ...f, city, uf }))} />
             <Field label="WhatsApp (somente números) *"><input required value={form.whatsapp} onChange={e => set('whatsapp', e.target.value)} className={inputCls} placeholder="5573999999999" /></Field>
-            <Field label="CRECI (opcional)"><input value={form.creci} onChange={e => set('creci', e.target.value)} className={inputCls} placeholder="12345-BA" /></Field>
+            {(form.category === 'land' || form.creci) && <Field label="CRECI (opcional)"><input value={form.creci} onChange={e => set('creci', e.target.value)} className={inputCls} placeholder="12345-BA" /></Field>}
             <div className="md:col-span-2"><Field label="Endereço"><input value={form.address} onChange={e => set('address', e.target.value)} className={inputCls} placeholder="Av. Porto Seguro, 1240 - Centro - Eunápolis, BA" /></Field></div>
             <div className="md:col-span-2">
               <Field label="Descrição do perfil">
@@ -442,7 +442,7 @@ export default function StoreTeamPage() {
               </div>
               <div className="flex items-center gap-gutter-xs">
                 {!form.active && <span className="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Desativada</span>}
-                <span className="px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">{form.category === 'land' ? 'Imóveis' : 'Veículos'}</span>
+                <span className="px-gutter-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">{sectionByKey(form.category)?.name || form.category}</span>
               </div>
             </div>
             <div>

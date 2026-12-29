@@ -9,7 +9,8 @@ export type Store = {
   documentId?: string;
   name: string;
   slug?: string;
-  category: 'vehicles' | 'land';
+  /** Chave da seção: 'vehicles', 'land' ou uma criada na tela Seções. */
+  category: string;
   subtitle?: string;
   description?: string;
   city: string;
@@ -62,7 +63,11 @@ export type Listing = {
   documentId?: string;
   title: string;
   slug?: string;
-  kind: 'car' | 'moto' | 'land';
+  kind: 'car' | 'moto' | 'land' | 'item';
+  /** Seção do anúncio quando `kind` é 'item'. */
+  section?: string | null;
+  /** Valores dos campos definidos na tela Seções. */
+  extras?: Record<string, string | number | boolean> | null;
   price: number;
   city: string;
   cities?: string[];
@@ -175,7 +180,7 @@ export type Campaign = {
 };
 
 export type ListingDraft = {
-  kind: Listing['kind'];
+  kind: SiteImportKind;
   title: string;
   price?: number;
   city?: string;
@@ -202,7 +207,7 @@ export type AssistantAction =
   | { type: 'listing'; draft: ListingDraft; updated?: boolean }
   | { type: 'campaign'; draft: CampaignDraft; updated?: boolean };
 
-export type SiteImportKind = Listing['kind'];
+export type SiteImportKind = 'car' | 'moto' | 'land';
 
 export type SiteImportJob = {
   id: string;

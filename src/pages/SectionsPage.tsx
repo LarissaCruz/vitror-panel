@@ -26,7 +26,7 @@ const toDraft = (section: Section): Draft => ({
   id: section.id, name: section.name, icon: section.icon, active: section.active, system: section.system,
   coreFields: section.coreFields, fields: section.fields.map((field) => ({ ...field, uid: nextUid++ })),
 });
-const emptyDraft = (): Draft => ({ id: null, name: '', icon: 'category', active: false, system: false, coreFields: [], fields: [] });
+const emptyDraft = (): Draft => ({ id: null, name: '', icon: 'category', active: true, system: false, coreFields: [], fields: [] });
 const toInput = (draft: Draft) => ({
   name: draft.name, icon: draft.icon, active: draft.active,
   fields: draft.fields.map(({ uid: _uid, ...field }) => field),
@@ -192,7 +192,7 @@ export default function SectionsPage() {
                     <span className="material-symbols-outlined text-title-md text-primary" aria-hidden="true">{item.icon}</span>
                     <span className="min-w-0">
                       <span className="block font-label text-label-lg text-on-surface truncate">{item.name}</span>
-                      {!item.active && <span className="block font-label text-label-sm text-on-surface-variant">Desativada</span>}
+                      {!item.active && <span className="block font-label text-label-sm text-error">Desativada</span>}
                     </span>
                   </button>
                   <IconBtn icon="arrow_upward" label={`Subir ${item.name}`} disabled={busy || index === 0} onClick={() => move(index, -1)} />
@@ -232,7 +232,7 @@ export default function SectionsPage() {
                   ? <p className="font-body text-body-sm text-on-surface-variant">Esta seção já tem anúncios publicados, por isso fica sempre ativa e não pode ser excluída.</p>
                   : <div>
                       <Check checked={draft.active} onChange={(active) => set({ active })}>Seção ativa</Check>
-                      <p className="font-body text-label-sm text-on-surface-variant mt-gutter-xs">O formulário do lojista e o app ainda não usam as seções novas. Por enquanto, a configuração fica só guardada.</p>
+                      <p className="font-body text-label-sm text-on-surface-variant mt-gutter-xs">Ativa, ela aparece na Categoria da loja. Os clientes a verão a partir da próxima versão do app.</p>
                     </div>}
               </section>
 

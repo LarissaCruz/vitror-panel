@@ -6,13 +6,18 @@ import { formatCity } from '../lib/locations';
 import { api, type UploadedFile } from '../lib/api';
 import { listingsApi } from '../lib/services';
 import { useCampaignOptions } from '../lib/useCampaignOptions';
+import ListingTypePicker from '../components/ListingTypePicker';
+import SectionFields from '../components/SectionFields';
 import { isLandCategory, useAccess } from '../lib/access';
+import { newListingPath, type ExtraValues } from '../lib/storeSections';
 
 export default function NewLandPage() {
   const nav = useNavigate();
-  const { stores: allStores, sellersOf, loading: accessLoading } = useAccess();
+  const { stores: allStores, sellersOf, sectionByKey, loading: accessLoading } = useAccess();
   // O tipo do anúncio segue a categoria da loja: aqui só entram lojas de imóveis.
   const stores = useMemo(() => allStores.filter((store) => isLandCategory(store)), [allStores]);
+  const section = sectionByKey('land');
+  const [extras, setExtras] = useState<ExtraValues>({});
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +56,7 @@ export default function NewLandPage() {
         seller: form.seller ? Number(form.seller) : undefined,
         campaign: form.campaign ? Number(form.campaign) : undefined,
         photos: photoIds,
+        extras: section?.fields.length ? extras : undefined,
         land: {
           transaction: form.transaction,
           areaM2: form.areaM2 ? Number(form.areaM2) : undefined,
@@ -66,7 +72,7 @@ export default function NewLandPage() {
     finally { setLoading(false); }
   }
 
-  if (!accessLoading && allStores.length > 0 && stores.length === 0) return <Navigate to="/anuncios/novo" replace />;
+  if (!accessLoading && allStores.length > 0 && stores.length === 0) return <Navigate to={newListingPath(allStores[0].category || 'vehicles')} replace />;
 
   return (
     <main className="flex-1 p-4 sm:p-gutter-xl grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg sm:gap-gutter-xl items-start">
@@ -79,21 +85,7 @@ export default function NewLandPage() {
           </div>
         )}
 
-        {stores.length < allStores.length && (
-        <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-          <h2 className="font-title text-title-md text-on-surface">Tipo de anúncio</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <Link to="/anuncios/novo" className="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-background border border-outline-variant text-on-surface text-left hover:bg-surface-variant transition-colors">
-              <span className="w-10 h-10 rounded-DEFAULT bg-surface text-secondary flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span></span>
-              <div><p className="font-label text-label-lg">Veículo</p><p className="font-label text-label-sm text-on-surface-variant">Carros, SUVs, motos e utilitários</p></div>
-            </Link>
-            <div className="flex items-center gap-gutter-md p-gutter-md rounded-lg bg-primary-container border-2 border-primary text-on-primary-container text-left">
-              <span className="w-10 h-10 rounded-DEFAULT bg-primary text-on-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-title-md" aria-hidden="true">landscape</span></span>
-              <div><p className="font-label text-label-lg">Imóvel ou terreno</p><p className="font-label text-label-sm">Casas, apartamentos, terrenos e pontos comerciais</p></div>
-            </div>
-          </div>
-        </section>
-        )}
+        <ListingTypePicker current="land" />
 
         <section className="bg-surface rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-on-surface">Informações do terreno</h2>
@@ -116,6 +108,7 @@ export default function NewLandPage() {
                 <option>Plano</option><option>Aclive</option><option>Declive</option><option>Irregular</option>
               </select>
             </Field>
+            <SectionFields section={section} values={extras} onChange={setExtras} />
             <CityListField
               city={form.city}
               uf={form.uf}

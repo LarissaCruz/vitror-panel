@@ -29,7 +29,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { can } = useAccess();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const meta = titles[pathname] || { title: 'Painel Vitror', subtitle: 'Gestão da sua operação.' };
+  const meta = titles[pathname] || (pathname.startsWith('/anuncios/novo/') && { title: 'Cadastrar anúncio', subtitle: 'Preencha os dados para publicar na Vitror.' }) || { title: 'Painel Vitror', subtitle: 'Gestão da sua operação.' };
   const userRaw = localStorage.getItem('vitror_panel_user');
   const user = userRaw ? JSON.parse(userRaw) as { name?: string; email?: string } : null;
   const name = user?.name || 'Usuário';

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
 import CityListField from '../components/CityListField';
+import SectionFields from '../components/SectionFields';
+import { extrasSummary, listingSection, toExtraValues, type ExtraValues, type StoreSection } from '../lib/storeSections';
 import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { formatCity, parseCity } from '../lib/locations';
 import { formatBRL, listingsApi, statusLabel, statusTone } from '../lib/services';
@@ -28,7 +30,9 @@ export default function CatalogPage() {
   const [editPhotos, setEditPhotos] = useState<Media[]>([]);
   const [editNewPhotos, setEditNewPhotos] = useState<{ file: File; url: string }[]>([]);
   const editPhotoInput = useRef<HTMLInputElement>(null);
-  const { sellersOf } = useAccess();
+  const [editExtras, setEditExtras] = useState<ExtraValues>({});
+  const { sellersOf, sectionByKey } = useAccess();
+  const editSection = editing ? sectionByKey(listingSection(editing)) : undefined;
   const sellers = sellersOf(relationId(editing?.store));
   const campaigns = useCampaignOptions({ enabled: !!editing });
   const { brands: vehicleBrands, models: vehicleModels, brandsLoading, modelsLoading } = useVehicleOptions(editForm.kind === 'moto' ? 'moto' : 'car', editForm.brand, editForm.model);
@@ -130,6 +134,7 @@ export default function CatalogPage() {
     clearNewPhotos();
     const location = parseCity(item.city);
     setEditing(item);
+    setEditExtras(toExtraValues(item.extras));
     setEditPhotos(Array.isArray(item.photos) ? item.photos.filter(Boolean) as Media[] : item.photos ? [item.photos] : []);
     setEditForm({
       title: item.title || '',
@@ -184,7 +189,10 @@ export default function CatalogPage() {
       // Só envia o vendedor quando ele muda, para uma edição comum nunca desfazer o vínculo.
       const currentSeller = editing.seller?.id !== undefined ? String(editing.seller.id) : '';
       if (editForm.seller !== currentSeller) payload.seller = editForm.seller ? Number(editForm.seller) : null;
-      if (editing.kind === 'land') {
+      if (editSection?.fields.length) payload.extras = editExtras;
+      if (editing.kind === 'item') {
+        // Só os campos da seção, já incluídos em `extras`.
+      } else if (editing.kind === 'land') {
         payload.land = {
           transaction: editForm.transaction || undefined,
           areaM2: editForm.areaM2 ? Number(editForm.areaM2) : undefined,
@@ -212,7 +220,8 @@ export default function CatalogPage() {
         city: payload.city,
         cities: payload.cities,
         status: payload.status,
-        ...(editing.kind === 'land'
+        ...(payload.extras ? { extras: payload.extras } : {}),
+        ...(editing.kind === 'item' ? {} : editing.kind === 'land'
           ? { land: { ...editing.land, ...payload.land } }
           : { vehicle: { ...editing.vehicle, ...payload.vehicle } }),
       });
@@ -285,7 +294,7 @@ export default function CatalogPage() {
                   <span className={`shrink-0 px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${statusTone(item.status)}`}>{statusLabel(item.status)}</span>
                 </div>
                 <p className="font-label text-label-lg text-primary tabular-nums">{formatBRL(item.price)}</p>
-                <p className="font-label text-label-sm text-on-surface-variant break-words">{cardDetails(item)}</p>
+                <p className="font-label text-label-sm text-on-surface-variant break-words">{cardDetails(item, sectionByKey(listingSection(item)))}</p>
                 <div className="flex flex-wrap gap-gutter-xs -mx-gutter-sm">{renderActions(item)}</div>
               </li>
             ))}
@@ -310,11 +319,11 @@ export default function CatalogPage() {
                       <div>
                         <p className="font-label text-label-lg text-on-surface">{item.title}</p>
                         <p className="font-label text-label-sm text-on-surface-variant tabular-nums">
-                          {item.vehicle?.year ? `${item.vehicle.year}` : ''} {item.vehicle?.mileageKm ? `• ${item.vehicle.mileageKm} km` : ''} {item.land?.transaction ? `• ${item.land.transaction}` : ''} {item.land?.areaM2 ? `• ${item.land.areaM2} m²` : ''} {item.id ? `• #${item.id}` : ''}
+                          {item.vehicle?.year ? `${item.vehicle.year}` : ''} {item.vehicle?.mileageKm ? `• ${item.vehicle.mileageKm} km` : ''} {item.land?.transaction ? `• ${item.land.transaction}` : ''} {item.land?.areaM2 ? `• ${item.land.areaM2} m²` : ''} {extrasSummary(sectionByKey(listingSection(item)), item.extras).join(' • ')} {item.id ? `• #${item.id}` : ''}
                         </p>
                       </div>
                     </td>
-                    <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface">{kindLabel(item.kind)}</td>
+                    <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface">{kindLabel(item, sectionByKey(listingSection(item)))}</td>
                     <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface">{item.store && typeof item.store === 'object' && 'name' in item.store ? (item.store as any).name : '-'}</td>
                     <td className="px-gutter-lg py-gutter-md font-label text-label-lg text-primary tabular-nums">{formatBRL(item.price)}</td>
                     <td className="px-gutter-lg py-gutter-md"><span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${statusTone(item.status)}`}>{statusLabel(item.status)}</span></td>
@@ -412,7 +421,8 @@ export default function CatalogPage() {
                 <span className="font-label text-label-sm text-on-surface-variant">A primeira imagem é usada como capa. As novas fotos são enviadas ao salvar.</span>
               </div>
 
-              {editing.kind === 'land' ? (
+              <SectionFields section={editSection} values={editExtras} onChange={setEditExtras} />
+              {editing.kind === 'item' ? null : editing.kind === 'land' ? (
                 <>
                   <Field label="Venda ou aluguel *">
                     <select required value={editForm.transaction} onChange={(e) => setEdit('transaction', e.target.value)} className={inputCls}>
@@ -507,10 +517,11 @@ function ActionBtn({ onClick, label, muted, danger, disabled }: { onClick: () =>
   const cls = danger ? 'text-error hover:bg-error-container' : muted ? 'text-on-surface-variant hover:bg-surface-variant' : 'text-primary hover:bg-primary-container';
   return <button type="button" disabled={disabled} onClick={onClick} className={`px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md disabled:opacity-50 ${cls}`}>{label}</button>;
 }
-function cardDetails(item: Listing) {
+function cardDetails(item: Listing, section?: StoreSection) {
   const store = item.store && typeof item.store === 'object' && 'name' in item.store ? (item.store as any).name : '';
   return [
-    kindLabel(item.kind),
+    kindLabel(item, section),
+    ...extrasSummary(section, item.extras),
     item.land?.transaction,
     item.vehicle?.year,
     item.vehicle?.mileageKm ? `${item.vehicle.mileageKm} km` : '',
@@ -520,7 +531,7 @@ function cardDetails(item: Listing) {
     item.id ? `#${item.id}` : '',
   ].filter(Boolean).join(' • ');
 }
-function kindLabel(kind?: string) { return ({ car: 'Carro', moto: 'Moto', land: 'Imóvel' } as Record<string,string>)[kind || ''] || kind || '-'; }
+function kindLabel(item: Listing, section?: StoreSection) { return ({ car: 'Carro', moto: 'Moto', land: 'Imóvel' } as Record<string,string>)[item.kind] || section?.name || item.section || '-'; }
 function sellerLabel(seller: { id: number; name?: string; username?: string; email?: string }) {
   return seller.name || seller.username || seller.email || `Usuário #${seller.id}`;
 }
