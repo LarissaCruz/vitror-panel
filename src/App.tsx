@@ -13,6 +13,7 @@ import TermsPage from './pages/TermsPage';
 import DeleteAccountPage from './pages/DeleteAccountPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
+import SectionsPage from './pages/SectionsPage';
 import RequirePermission from './components/RequirePermission';
 import { AccessProvider, useAccess } from './lib/access';
 import { getToken } from './lib/auth';
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="/termos" element={<TermsPage />} />
         <Route path="/excluir-conta" element={<DeleteAccountPage />} />
         <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
+        <Route path="/secoes" element={<SectionsPage />} />
         <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>
           <Route path="/" element={<HomePage />} />
           <Route path="/catalogo" element={<RequirePermission permission="catalog"><CatalogPage /></RequirePermission>} />
