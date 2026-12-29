@@ -9,7 +9,7 @@ import type { InstagramStatus, Store } from '../lib/types';
 
 type Media = { id?: number; url?: string } | null;
 
-const empty = { name: '', category: 'vehicles', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', active: true, verified: false, official: false };
+const empty = { name: '', category: 'vehicles', subtitle: '', description: '', city: 'Eunápolis', uf: 'BA', address: '', whatsapp: '', creci: '', active: true, verified: false };
 const emptySeller = { username: '', email: '', password: '' };
 
 function mediaUrl(url?: string) {
@@ -64,7 +64,7 @@ export default function StoreTeamPage() {
   function fill(s: Store) {
     releasePreview(avatarPreview); releasePreview(coverPreview);
     const location = parseCity(s.city);
-    setForm({ name: s.name || '', category: s.category || 'vehicles', subtitle: s.subtitle || '', description: s.description || '', city: location.city, uf: location.uf, address: s.address || '', whatsapp: s.whatsapp || '', creci: s.creci || '', active: s.active !== false, verified: !!s.verified, official: !!s.official });
+    setForm({ name: s.name || '', category: s.category || 'vehicles', subtitle: s.subtitle || '', description: s.description || '', city: location.city, uf: location.uf, address: s.address || '', whatsapp: s.whatsapp || '', creci: s.creci || '', active: s.active !== false, verified: !!s.verified });
     setAvatar(s.avatar || null);
     setCover(s.cover || null);
     setAvatarFile(null); setCoverFile(null);
@@ -291,8 +291,9 @@ export default function StoreTeamPage() {
                 <textarea rows={4} value={form.description} onChange={e => set('description', e.target.value)} className={inputCls} placeholder="Conte a história da loja, o que ela vende, diferenciais, horário de atendimento..." />
               </Field>
             </div>
-            <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.verified} onChange={e => set('verified', e.target.checked)} className="accent-primary" />Loja verificada</label>
-            <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}><input type="checkbox" disabled={!canManageTeam} checked={form.official} onChange={e => set('official', e.target.checked)} className="accent-primary" />Loja oficial</label>
+            <p className="md:col-span-2 font-body text-body-sm text-on-surface-variant">
+              {form.verified ? 'Loja verificada pela equipe do Vitror.' : 'O selo de loja verificada é dado pela equipe do Vitror.'}
+            </p>
             <div className="md:col-span-2 rounded-lg border border-outline-variant bg-background px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
               <label className={`inline-flex items-center gap-gutter-sm font-label text-label-md ${canManageTeam ? 'text-on-surface' : 'text-on-surface-variant/60'}`}>
                 <input

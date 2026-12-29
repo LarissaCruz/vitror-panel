@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type UploadedFile } from '../lib/api';
+import { bannerProblem } from '../lib/image';
 import { useAccess } from '../lib/access';
 import { notifyDataChanged } from '../lib/dataEvents';
 import { assistantApi, campaignsApi, formatBRL, listingsApi } from '../lib/services';
@@ -87,11 +88,20 @@ export function ListingDraftCard({ draft, photos, onChange, onPhotos, onSaved, o
 export function CampaignDraftCard({ draft, photos, onChange, onPhotos, onSaved, onDiscard }: DraftProps<CampaignDraft>) {
   const { saving, error, run } = useSave();
   const set = (patch: Partial<CampaignDraft>) => onChange({ ...draft, ...patch });
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const pickBanner = async (files: File[]) => {
+    const problem = files[0] ? await bannerProblem(files[0]) : null;
+    setBannerError(problem);
+    if (!problem) onPhotos(files);
+  };
 
   const save = () => run(async () => {
     if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
       throw new Error('A data de término precisa ser depois do início.');
     }
+    // A foto também pode ter vindo anexada na conversa, sem passar pelo botão.
+    const problem = photos[0] ? await bannerProblem(photos[0]) : null;
+    if (problem) throw new Error(problem);
     const files = photos.length ? await api.upload<UploadedFile[]>(photos.slice(0, 1)) : [];
     await campaignsApi.create({ ...draft, name: draft.name.trim(), ...(files[0] ? { banner: files[0].id } : {}) } as any);
     notifyDataChanged();
@@ -114,7 +124,8 @@ export function CampaignDraftCard({ draft, photos, onChange, onPhotos, onSaved, 
         </Field>
       </div>
       <StoreField value={draft.store} onChange={(store) => set({ store })} />
-      <Photos photos={photos.slice(0, 1)} onChange={onPhotos} label="Escolher banner" />
+      <Photos photos={photos.slice(0, 1)} onChange={(files) => void pickBanner(files)} label="Escolher banner" />
+      {bannerError && <p role="alert" className="rounded-lg bg-error-container px-gutter-sm py-gutter-xs font-body text-body-sm text-on-error-container">{bannerError}</p>}
       <Footer error={error} saving={saving} label="Criar campanha" onDiscard={onDiscard} />
     </Card>
   );

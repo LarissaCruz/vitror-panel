@@ -5,6 +5,7 @@ import InfiniteScrollFooter from '../components/InfiniteScrollFooter';
 import { api, type UploadedFile } from '../lib/api';
 import { campaignsApi, formatBRL, mediaUrl, statusLabel, statusTone } from '../lib/services';
 import { useAccess } from '../lib/access';
+import { BANNER_MIN, bannerProblem } from '../lib/image';
 import { usePaginatedQuery } from '../lib/usePaginatedQuery';
 import { useDataChanged } from '../lib/dataEvents';
 import type { Campaign } from '../lib/types';
@@ -48,6 +49,7 @@ export default function NewCampaignPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -90,8 +92,11 @@ export default function NewCampaignPage() {
     }
   }
 
-  function pickBanner(file: File | null) {
+  async function pickBanner(file: File | null) {
     if (!file) return;
+    const problem = await bannerProblem(file);
+    setBannerError(problem);
+    if (problem) return;
     if (bannerPreview) URL.revokeObjectURL(bannerPreview);
     setBannerFile(file);
     setBannerPreview(URL.createObjectURL(file));
@@ -101,6 +106,7 @@ export default function NewCampaignPage() {
     if (bannerPreview) URL.revokeObjectURL(bannerPreview);
     setBannerFile(null);
     setBannerPreview(null);
+    setBannerError(null);
     if (bannerInput.current) bannerInput.current.value = '';
   }
 
@@ -207,10 +213,11 @@ export default function NewCampaignPage() {
                 </div>
                 <div className="flex flex-col gap-gutter-xs">
                   <button type="button" onClick={() => bannerInput.current?.click()} className="px-gutter-md py-gutter-xs rounded-full bg-primary-container text-primary font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors">Escolher imagem</button>
-                  <span className="font-label text-label-sm text-on-surface-variant">Proporção 16:9 · JPG, PNG ou WEBP. A imagem é enviada ao salvar a campanha.</span>
+                  <span className="font-label text-label-sm text-on-surface-variant">Ideal: 1280 × 720 (16:9) · mínimo {BANNER_MIN.width} × {BANNER_MIN.height} · JPG, PNG ou WEBP. A imagem é enviada ao salvar a campanha.</span>
+                  {bannerError && <p role="alert" className="rounded-lg bg-error-container px-gutter-sm py-gutter-xs font-body text-body-sm text-on-error-container">{bannerError}</p>}
                 </div>
               </div>
-              <input ref={bannerInput} type="file" accept="image/*" className="hidden" onChange={(e) => { pickBanner(e.target.files?.[0] || null); e.target.value = ''; }} />
+              <input ref={bannerInput} type="file" accept="image/*" className="hidden" onChange={(e) => { void pickBanner(e.target.files?.[0] || null); e.target.value = ''; }} />
             </div>
           </div>
 

@@ -27,3 +27,17 @@ export async function fileToCompressedDataUrl(file: File, maxSize = 1024, qualit
     });
   }
 }
+
+/** Menor tamanho que não fica borrado no banner do aplicativo. */
+export const BANNER_MIN = { width: 600, height: 400 };
+
+/** Mensagem para o lojista quando a imagem não serve para o banner; null quando serve. */
+export async function bannerProblem(file: File): Promise<string | null> {
+  try {
+    const { width, height } = await createImageBitmap(file);
+    if (width >= BANNER_MIN.width && height >= BANNER_MIN.height) return null;
+    return `Esta imagem tem ${width} × ${height} pixels e ficaria borrada no aplicativo. Use uma de pelo menos ${BANNER_MIN.width} × ${BANNER_MIN.height}.`;
+  } catch {
+    return 'Não foi possível abrir esta imagem. Use um arquivo JPG, PNG ou WEBP.';
+  }
+}
