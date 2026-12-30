@@ -17,7 +17,7 @@ const TYPES: Array<{ value: FieldType; label: string }> = [
   { value: 'text', label: 'Texto livre' },
 ];
 
-const SECURE_URL = 'https://vitror-panel.laryssa-gomes-cruz.workers.dev/secoes';
+const SECURE_URL = 'https://vitror-panel.dashvitro.workers.dev/secoes';
 // A senha do Strapi não pode passar por um endereço sem criptografia.
 const insecure = window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
 
