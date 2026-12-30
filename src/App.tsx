@@ -11,6 +11,7 @@ import NewCampaignPage from './pages/NewCampaignPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsPage from './pages/TermsPage';
 import DeleteAccountPage from './pages/DeleteAccountPage';
+import SupportPage from './pages/SupportPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
 import NewItemPage from './pages/NewItemPage';
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="/privacidade" element={<PrivacyPolicyPage />} />
         <Route path="/termos" element={<TermsPage />} />
         <Route path="/excluir-conta" element={<DeleteAccountPage />} />
+        <Route path="/suporte" element={<SupportPage />} />
         <Route path="/instagram/callback" element={<InstagramCallbackPage />} />
         <Route path="/secoes" element={<SectionsPage />} />
         <Route element={<RequireAuth><AccessProvider><Layout /></AccessProvider></RequireAuth>}>

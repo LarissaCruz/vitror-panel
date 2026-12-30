@@ -36,6 +36,7 @@ export function LegalFooter() {
         <Link to="/termos" className={link}>Termos de Uso</Link>
         <Link to="/privacidade" className={link}>Privacidade</Link>
         <Link to="/excluir-conta" className={link}>Exclusão de conta</Link>
+        <Link to="/suporte" className={link}>Suporte</Link>
         <Link to="/login" className="font-label text-label-sm text-primary hover:underline">Acessar portal</Link>
       </nav>
     </footer>
