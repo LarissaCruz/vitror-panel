@@ -1,5 +1,5 @@
 import { api, type StrapiList, type StrapiOne } from './api';
-import type { AiVehicleSuggestion, AssistantReply, Campaign, InstagramCallbackResult, InstagramStatus, Listing, ListingSummary, MeAccess, Media, SiteImportJob, SiteImportKind, Store, TeamCandidate, TeamList, TeamMember } from './types';
+import type { AiVehicleSuggestion, AssistantReply, Campaign, InstagramCallbackResult, InstagramPublishResult, InstagramStatus, InstagramTemplate, InstagramTemplateState, Listing, ListingSummary, MeAccess, Media, SiteImportJob, SiteImportKind, Store, TeamCandidate, TeamList, TeamMember } from './types';
 
 /** Registros por página no carregamento incremental das listas. */
 export const PAGE_SIZE = 30;
@@ -43,12 +43,15 @@ export const storesApi = {
 
 export const listingsApi = {
   /** Página do catálogo com o que a tabela exibe; a edição busca o anúncio completo com `get`. */
-  list: (opts: { page?: number; status?: string; search?: string } = {}) => {
+  list: (opts: { page?: number; pageSize?: number; status?: string; search?: string; storeId?: string; photos?: boolean } = {}) => {
     const p = listParams({
       page: opts.page,
+      pageSize: opts.pageSize,
       fields: ['title', 'kind', 'section', 'extras', 'price', 'city', 'cities', 'status', 'createdAt'],
-      populate: { vehicle: ['year', 'mileageKm'], land: ['areaM2', 'transaction'], store: ['name'] },
+      populate: { vehicle: ['year', 'mileageKm'], land: ['areaM2', 'transaction'], store: ['name'], ...(opts.photos ? { photos: MEDIA_FIELDS } : {}) },
     });
+    // Dentro de $and porque o backend sobrescreve filters[store] com as lojas acessíveis.
+    if (opts.storeId) p.set('filters[$and][0][store][id][$eq]', opts.storeId);
     if (opts.status) p.set('filters[status][$eq]', opts.status);
     if (opts.search) p.set('filters[title][$containsi]', opts.search);
     return api.get<StrapiList<Listing>>('/api/listings?' + p);
@@ -155,6 +158,19 @@ export const instagramApi = {
     api.get<StrapiOne<InstagramStatus>>('/api/instagram/status?storeId=' + encodeURIComponent(String(storeId))),
   disconnect: (storeId: string | number) =>
     api.post<StrapiOne<{ disconnected: boolean }>>('/api/instagram/disconnect', { storeId: Number(storeId) }),
+  template: (storeId: string | number) =>
+    api.get<StrapiOne<InstagramTemplateState>>('/api/instagram/template?storeId=' + encodeURIComponent(String(storeId))),
+  saveTemplate: (storeId: string | number, template: InstagramTemplate) =>
+    api.put<StrapiOne<InstagramTemplate>>('/api/instagram/template', {
+      data: { ...template, storeId: Number(storeId), background: template.background?.id ?? null, logo: template.logo?.id ?? null },
+    }),
+  publish: (storeId: string | number, caption: string, images: Blob[]) => {
+    const form = new FormData();
+    form.append('storeId', String(storeId));
+    form.append('caption', caption);
+    images.forEach((image, i) => form.append('images', image, `post-${i + 1}.jpg`));
+    return api.postForm<StrapiOne<InstagramPublishResult>>('/api/instagram/publish', form);
+  },
 };
 
 export function formatBRL(value?: number | string | null) {

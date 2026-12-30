@@ -12,6 +12,7 @@ const titles: Record<string, { title: string; subtitle: string }> = {
   '/anuncios/novo-terreno': { title: 'Cadastrar terreno', subtitle: 'Preencha os dados para publicar um novo terreno na Vitror.' },
   '/vitrine-equipe': { title: 'Vitrine e equipe', subtitle: 'Gerencie a identidade da sua loja e os vendedores com acesso ao portal.' },
   '/campanhas/nova': { title: 'Nova campanha de divulgação', subtitle: 'Configure uma campanha para destacar seus anúncios na Vitror.' },
+  '/instagram': { title: 'Instagram', subtitle: 'Publique seus anúncios no Instagram com a identidade visual da loja.' },
   '/equipe': { title: 'Equipe e permissões', subtitle: 'Cadastre funcionários e defina quais telas cada um pode acessar.' },
 };
 
@@ -21,6 +22,7 @@ const nav: Array<{ to: string; label: string; icon: string; permission: PanelPer
   { to: '/anuncios/novo', label: 'Novo anúncio', icon: 'add_circle', permission: 'listing:create' },
   { to: '/vitrine-equipe', label: 'Vitrine e equipe', icon: 'storefront', permission: 'store' },
   { to: '/campanhas/nova', label: 'Campanhas', icon: 'campaign', permission: 'campaigns' },
+  { to: '/instagram', label: 'Instagram', icon: 'photo_camera', permission: 'campaigns' },
   { to: '/equipe', label: 'Equipe', icon: 'group', permission: 'team' },
 ];
 

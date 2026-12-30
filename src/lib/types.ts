@@ -124,6 +124,21 @@ export type InstagramCallbackResult = {
   accounts: InstagramAccount[];
 };
 
+/** Modelo visual dos posts da loja no Instagram. */
+export type InstagramTemplate = {
+  background: { id: number; url: string } | null;
+  logo: { id: number; url: string } | null;
+  color: string;
+  showTitle: boolean;
+  showPrice: boolean;
+  footerText: string;
+};
+
+/** `account`: usuário do Instagram conectado à loja; null sem conexão. */
+export type InstagramTemplateState = InstagramTemplate & { saved: boolean; account: string | null };
+
+export type InstagramPublishResult = { mediaId: string; permalink: string | null; account: string };
+
 export type AiVehicleSuggestion = {
   brand: string;
   model: string;

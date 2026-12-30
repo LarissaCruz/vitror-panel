@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, createSeller, type Seller, type UploadedFile } from '../lib/api';
 import CityUfFields from '../components/CityUfFields';
 import { formatCity, parseCity } from '../lib/locations';
@@ -337,7 +338,7 @@ export default function StoreTeamPage() {
             </div>
 
             <p className="font-body text-body-sm text-on-surface-variant">
-              Conecte a conta profissional da loja para importar publicações e criar anúncios. A conexão é opcional e pode ser removida a qualquer momento.
+              Conecte a conta profissional da loja para publicar seus anúncios direto do painel, com o modelo visual da loja. A conexão é opcional e pode ser removida a qualquer momento.
             </p>
 
             {instagramError && <div className="rounded-lg border border-error/20 bg-error-container px-4 py-3 text-on-error-container font-body text-body-sm">{instagramError}</div>}
@@ -362,6 +363,7 @@ export default function StoreTeamPage() {
                   <button type="button" onClick={disconnectInstagram} disabled={instagramBusy} className="px-gutter-md py-gutter-sm rounded-full text-error font-label text-label-md hover:bg-error-container disabled:opacity-60">
                     Desconectar
                   </button>
+                  <Link to="/instagram" className="px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-md">Criar post</Link>
                 </div>
               </>
             ) : (

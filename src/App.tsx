@@ -14,6 +14,7 @@ import DeleteAccountPage from './pages/DeleteAccountPage';
 import SupportPage from './pages/SupportPage';
 import TeamPage from './pages/TeamPage';
 import InstagramCallbackPage from './pages/InstagramCallbackPage';
+import InstagramPage from './pages/InstagramPage';
 import NewItemPage from './pages/NewItemPage';
 import SectionsPage from './pages/SectionsPage';
 import RequirePermission from './components/RequirePermission';
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/anuncios/novo/:section" element={<RequirePermission permission="listing:create"><NewItemPage /></RequirePermission>} />
           <Route path="/vitrine-equipe" element={<RequirePermission permission="store" allowWhenNoStore><StoreTeamPage /></RequirePermission>} />
           <Route path="/campanhas/nova" element={<RequirePermission permission="campaigns"><NewCampaignPage /></RequirePermission>} />
+          <Route path="/instagram" element={<RequirePermission permission="campaigns"><InstagramPage /></RequirePermission>} />
           <Route path="/equipe" element={<RequirePermission permission="team"><TeamPage /></RequirePermission>} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

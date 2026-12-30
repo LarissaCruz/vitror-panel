@@ -31,7 +31,7 @@ export default function CatalogPage() {
   const [editNewPhotos, setEditNewPhotos] = useState<{ file: File; url: string }[]>([]);
   const editPhotoInput = useRef<HTMLInputElement>(null);
   const [editExtras, setEditExtras] = useState<ExtraValues>({});
-  const { sellersOf, sectionByKey } = useAccess();
+  const { sellersOf, sectionByKey, can } = useAccess();
   const editSection = editing ? sectionByKey(listingSection(editing)) : undefined;
   const sellers = sellersOf(relationId(editing?.store));
   const campaigns = useCampaignOptions({ enabled: !!editing });
@@ -238,6 +238,9 @@ export default function CatalogPage() {
         {item.status !== 'published' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'published')} label="Publicar" />}
         {item.status !== 'paused' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'paused')} label="Pausar" muted />}
         {item.status !== 'sold' && <ActionBtn disabled={busy} onClick={() => setItemStatus(item, 'sold')} label="Vendido" muted />}
+        {item.status === 'published' && can('campaigns') && (
+          <Link to={`/instagram?anuncio=${item.documentId ?? item.id}`} className="px-gutter-sm py-gutter-xs rounded-DEFAULT font-label text-label-md text-primary hover:bg-primary-container">Instagram</Link>
+        )}
         <ActionBtn disabled={busy} onClick={() => remove(item)} label="Excluir" danger />
       </>
     );

@@ -109,6 +109,7 @@ export const api = {
     files.forEach((file) => fd.append('files', file));
     return request<T>('/api/upload', { method: 'POST', body: fd });
   },
+  postForm: <T>(path: string, body: FormData) => request<T>(path, { method: 'POST', body }),
   base: BASE,
 };
 

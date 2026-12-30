@@ -44,7 +44,7 @@ export const PERMISSION_OPTIONS: PermissionOption[] = [
   {
     key: 'campaigns',
     label: 'Campanhas',
-    description: 'Criar, ativar e encerrar campanhas de divulgação.',
+    description: 'Criar, ativar e encerrar campanhas e publicar no Instagram da loja.',
     icon: 'campaign',
   },
   {
